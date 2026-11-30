@@ -409,12 +409,12 @@ function viewToday(){
   if(isWide()){
     if(S.ui.carDate!==date){S.ui.carDate=date;S.ui.carIdx={}}
     const ci=S.ui.carIdx||(S.ui.carIdx={});
-    const hub=S.ui.hub||"food";
+    const hub="food";
     if(ci.food==null){const o=slotsH.findIndex(x=>res.open.indexOf(x.id)>=0);ci.food=o>=0?o:0}
     if(ci.train==null)ci.train=tmode==="train"?(day.tType&&day.tType!=="rest"?2:1):0;
     const eaten=slotsH.filter(x=>x.id!=="m"&&(day.meals||[]).some(m=>m.slot===x.id)).length,tot5=slotsH.filter(x=>x.id!=="m").length;
     const trLabel=day.tType?(day.tType==="rest"?"راحة":TT[day.tType]+(day.mins?" · "+day.mins+" د":"")):(sug.train?"المقترح: "+TT[sug.type]:"المقترح: راحة");
-    const tile=(id,ic,t,v,sub,col)=>'<button class="htile big" style="--c:'+col+'" data-act="hubOpen" data-v="'+id+'" aria-pressed="'+(hub===id)+'"><span class="bemo" aria-hidden="true">'+ic+'</span><span class="bt"><span class="tl">'+t+'</span><b class="num">'+v+'</b><span class="ts">'+sub+'</span></span><span class="bgo" aria-hidden="true">'+(hub===id?"▾":"‹")+'</span></button>';
+    const tile=(id,ic,t,v,sub,col)=>'<button class="htile big" style="--c:'+col+'" data-act="'+(id==="train"?"tab":"hubOpen")+'" data-v="'+id+'" aria-pressed="'+(hub===id)+'"><span class="bemo" aria-hidden="true">'+ic+'</span><span class="bt"><span class="tl">'+t+'</span><b class="num">'+v+'</b><span class="ts">'+sub+'</span></span><span class="bgo" aria-hidden="true">'+(hub===id?"▾":"‹")+'</span></button>';
     const stp=(t,act,step,val,sub)=>'<div class="htile st sm"><span class="tl">'+t+'</span><div class="hstp"><button class="dn" data-act="'+act+'" data-v="-'+step+'" aria-label="أقل">−</button><b class="num">'+val+'</b><button class="up" data-act="'+act+'" data-v="'+step+'" aria-label="أكتر">+</button></div><span class="ts">'+sub+'</span></div>';
     let panel;
     if(hub==="food")panel=carousel("food",slotsH.map(x=>({t:x.t,html:x.hub})),ci.food);
@@ -618,7 +618,7 @@ function progCard(){
       +'<div class="exin"><input class="inp" id="kg_'+i+'" type="number" inputmode="decimal" min="0" step="0.5" placeholder="كجم"><input class="inp" id="rp_'+i+'" type="number" inputmode="numeric" min="1" placeholder="تكرار"><button class="btn sm" data-act="lgAdd" data-v="'+cur+':'+i+'">+ سيت</button></div></div>';
   });
   b+='<details class="exadd"><summary>+ ضيف تمرين</summary><div class="exin"><input class="inp" id="exN" placeholder="اسم التمرين"><input class="inp" id="exS" type="number" inputmode="numeric" min="1" max="10" placeholder="سيتات" value="3"><input class="inp" id="exR" placeholder="تكرار 8-12"><button class="btn sm" data-act="ptAdd" data-v="'+cur+'">أضف</button></div></details>';
-  return card(b);
+  return card(b,"span");
 }
 
 /* ---------- TRAIN ---------- */
