@@ -299,7 +299,6 @@ const NAV=[["today","النهاردة",'<rect x="4" y="5" width="16" height="15"
  ["food","الأكل",'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/>'],
  ["train","التمرين",'<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/>'],
  ["prog","التقدم",'<path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"/>'],
- ["info","معلومات",'<circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/>'],
  ["coach","الكوتش",'<path d="M5 6h14a1 1 0 011 1v8a1 1 0 01-1 1h-7l-4 3v-3H5a1 1 0 01-1-1V7a1 1 0 011-1z"/>']];
 function navHtml(){return '<nav class="nav" aria-label="التنقل"><div class="nav-in">'+NAV.map(n=>'<button class="nb" data-act="tab" data-v="'+n[0]+'"'+(S.tab===n[0]?' aria-current="page"':"")+'><svg viewBox="0 0 24 24" aria-hidden="true">'+n[2]+'</svg>'+n[1]+(n[0]==="coach"&&S.msgNew?' <b style="color:var(--bad)">●</b>':"")+'</button>').join("")+'</div></nav>'}
 function mrow(label,v,t,col){const pct=Math.min(100,t?v/t*100:0);return '<div class="mrow"><span>'+label+'</span><div class="bar" style="--c:var('+col+')"><i style="width:'+pct.toFixed(0)+'%"></i></div><span class="num">'+r0(v)+'<small>/'+t+'</small></span></div>'}
@@ -751,6 +750,7 @@ function viewSettings(){
   h+=card('<h2>حسابي</h2>'+(S.user?'<p class="sub">'+esc(S.user.email||"حساب جوجل")+'</p>':'<p class="sub">وضع تجريبي: بياناتك محفوظة على الجهاز ده بس.</p>')
     +'<div class="row"><button class="btn ghost sm" data-act="exportData">تصدير بياناتي (ملف)</button></div>'
     +(S.ui.wipe?'<p class="msg">ده هيمسح كل أكلك وصورك وبياناتك نهائيا. متأكد؟</p><div class="row"><button class="btn danger sm" data-act="wipeOk">اه امسح كل حاجة</button><button class="btn ghost sm" data-act="wipeNo">لأ</button></div>':'<button class="btn ghost sm" data-act="wipe">مسح كل بياناتي</button>'));
+  h+='<p class="hint">كل الأرقام والنصايح في التطبيق عامة وتقريبية، ومش بديل لدكتور أو أخصائي تغذية.</p>';
   return h;
 }
 
@@ -801,20 +801,21 @@ function waReportText(date){
   return L.join("\n");
 }
 function viewCoach(){
-  const P=S.profile,mc=P.myCoach,gpt=true;
-  let h='<header class="top"><div class="min0"><h1>الكوتش</h1><p class="sub">'+(mc?'كوتشك الخاص: '+esc(mc.n)+'. أو اسأل ChatGPT.':'بنجهّز لك البرومبت ببياناتك، وإنت بتبعته لـ ChatGPT بحسابك المجاني.')+'</p></div></header>';
-  h+=(P.asCoach?card('<h2>إنت كوتش</h2><p class="sub">لوحة عملائك فيها تحديثاتهم ورسايلهم.</p><div class="row"><button class="btn" data-act="mode" data-v="coach">افتح لوحة عملائي</button></div>')
-    :card('<h2>إنت كوتش؟</h2><p class="sub">فعّل حساب كوتش واربط عملاءك بكود دعوة، وتابع أكلهم ومياههم ونومهم من مكان واحد.</p><div class="row"><button class="btn ghost" data-act="tab" data-v="set">فعّل حساب كوتش</button></div>'));
-  if(!mc)h+=card('<h2>عندك كوتش خاص؟</h2><p class="sub">اكتب كوده أو الصق الرابط اللي بعتهولك. بياناتك اللي سجلتها قبل كده فاضلة معاك زي ما هي، والكوتش هيشوف بعد موافقتك إجماليات آخر 7 أيام بس، وتقدر تفصله في أي وقت.</p><label class="lb" for="clIn">كود الكوتش</label><input class="inp" id="clIn" data-in="cl" placeholder="مثلا KARIM2741" aria-label="كود الكوتش" autocapitalize="characters" value="'+esc(S.ui.cl||"")+'"><div class="row"><button class="btn" data-act="coachLink">اربط بالكوتش</button></div>');
-  if(mc&&mc.u&&P.share){S.msgNew=0;h+=card('<h2>رسايل مع كوتشي ('+esc(mc.n)+')</h2>'+bubbles(S.msgs||[],"client")+'<textarea class="inp" id="msgIn" data-in="msgd" placeholder="اكتب رسالة لكوتشك">'+esc(S.ui.msgDraft||"")+'</textarea><div class="row"><button class="btn" data-act="msgSend">ابعت</button></div>')}
-  h+=card('<h2>اسأل الكوتش</h2><label class="lb" for="chatIn">سؤالك</label><textarea class="inp" id="chatIn" data-in="chat" placeholder="مثلا: أنا جعان بالليل، آكل إيه؟">'+esc(S.ui.draft)+'</textarea>'
-    +'<div class="row"><button class="btn" data-act="askGpt">اسأل ChatGPT</button>'+(mc?'<button class="btn" data-act="waSend" data-v="ask">ابعت لكوتشي ('+esc(mc.n)+') على واتساب</button>':'')+'</div>'
-    +(mc?'<div class="row"><button class="btn ghost" data-act="waSend" data-v="report">ابعت تقرير اليوم لكوتشي على واتساب</button></div>':'')
-    +'<p class="hint">الأزرار بتفتحلك التطبيق مباشرة والرسالة جاهزة، وإنت بتدوس إرسال.</p>');
-  if(gpt){
-    const btn=(k,t)=>'<div class="row"><button class="btn" data-act="coach" data-v="'+k+'">'+t+'</button></div>';
-    h+=card('<h2>تقييم سريع (ChatGPT)</h2>'+btn("day","قيّم يومي")+btn("rest","أكمّل اليوم إزاي؟")+btn("week","تقييم الأسبوع"));
+  const P=S.profile,mc=P.myCoach;
+  let h='<header class="top"><div class="min0"><h1>الكوتش</h1><p class="sub">'+(mc?'كوتشك: '+esc(mc.n):'اسأل ChatGPT ببياناتك، أو اربط كوتش خاص.')+'</p></div></header>';
+  if(mc){
+    h+=card('<h2>كوتشي: '+esc(mc.n)+'</h2><div class="row"><button class="btn" data-act="waSend" data-v="report">ابعت تقرير اليوم على واتساب</button></div>'
+      +(mc.u&&P.share?(S.msgNew=0,'<p class="lb">الرسايل</p>'+bubbles(S.msgs||[],"client")+'<textarea class="inp" id="msgIn" data-in="msgd" placeholder="اكتب رسالة لكوتشك">'+esc(S.ui.msgDraft||"")+'</textarea><div class="row"><button class="btn" data-act="msgSend">ابعت</button></div>'):''));
+  }else{
+    h+=card('<h2>عندك كوتش خاص؟</h2><p class="sub">اكتب كوده أو الصق الرابط. الكوتش بيشوف إجماليات آخر 7 أيام بس بعد موافقتك، وتقدر تفصله في أي وقت.</p><input class="inp" id="clIn" data-in="cl" placeholder="كود الكوتش مثلا KARIM2741" aria-label="كود الكوتش" autocapitalize="characters" value="'+esc(S.ui.cl||"")+'"><div class="row"><button class="btn" data-act="coachLink">اربط بالكوتش</button></div>');
   }
+  const q=(k,t)=>'<button class="chip" data-act="coach" data-v="'+k+'">'+t+'</button>';
+  h+=card('<h2>اسأل ChatGPT</h2><div class="chips">'+q("day","قيّم يومي")+q("rest","أكمّل اليوم إزاي؟")+q("week","تقييم الأسبوع")+'</div>'
+    +'<textarea class="inp" id="chatIn" data-in="chat" aria-label="سؤالك" placeholder="أو اكتب سؤالك: أنا جعان بالليل، آكل إيه؟">'+esc(S.ui.draft)+'</textarea>'
+    +'<div class="row"><button class="btn" data-act="askGpt">اسأل ChatGPT</button>'+(mc?'<button class="btn ghost" data-act="waSend" data-v="ask">ابعت لكوتشي</button>':'')+'</div>'
+    +'<p class="hint">بيفتحلك التطبيق والرسالة جاهزة، وإنت بتدوس إرسال.</p>');
+  h+=P.asCoach?'<div class="row"><button class="btn ghost" data-act="mode" data-v="coach">لوحة عملائي</button></div>'
+    :'<div class="row"><button class="btn ghost" data-act="tab" data-v="set">إنت كوتش؟ فعّل حساب كوتش</button></div>';
   return h;
 }
 function consentBanner(){
@@ -1652,7 +1653,7 @@ function render(keep){
   else if(S.loading){body='<div class="card"><p class="sub">بجهّز بياناتك...</p></div>';nav=false}
   else if(!S.profile.onboarded||S.ob){body=obView();nav=false}
   else if(S.auth==="in"&&S.profile.asCoach&&S.mode==="coach"){body=modeBar()+viewClients();nav=false;wide=true}
-  else{applyPendingCoach();const v={today:viewToday,food:viewFood,train:viewTrain,prog:viewProgress,info:viewInfo,coach:viewCoach,set:viewSettings}[S.tab]||viewToday;body=modeBar()+consentBanner()+v();wide=true;
+  else{applyPendingCoach();const v={today:viewToday,food:viewFood,train:viewTrain,prog:viewProgress,coach:viewCoach,set:viewSettings}[S.tab]||viewToday;body=modeBar()+consentBanner()+v();wide=true;
     if(S.auth==="local"&&S.tab==="today")body='<div class="card"><p class="sub">وضع تجريبي: بياناتك محفوظة على الجهاز ده بس. لتسجيل الدخول والتزامن، ضيف إعدادات Firebase.</p></div>'+body}
   if(body.indexOf('data-act="theme"')<0)body=utilBar()+body;
   $("#app").innerHTML='<main class="app'+(wide?' wide':'')+'">'+body+'</main>'+(nav?navHtml():"");
