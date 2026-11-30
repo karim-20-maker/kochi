@@ -325,20 +325,7 @@ function carTabs(c,idx){document.querySelectorAll('.cartabs [data-c="'+c+'"]').f
 function carRestore(){document.querySelectorAll(".car").forEach(el=>{const c=el.dataset.c,idx=(S.ui.carIdx||{})[c]||0;const dir=getComputedStyle(el).direction==="rtl"?-1:1;el.scrollTo({left:dir*idx*carStep(el),behavior:"instant"})})}
 document.addEventListener("scroll",e=>{const el=e.target;if(!el||!el.classList||!el.classList.contains("car"))return;const c=el.dataset.c,idx=Math.round(Math.abs(el.scrollLeft)/carStep(el));(S.ui.carIdx=S.ui.carIdx||{})[c]=idx;carTabs(c,idx)},true);
 try{matchMedia("(min-width:1000px)").addEventListener("change",()=>render())}catch(e){}
-function viewToday(){
-  const date=S.date,day=peek(date),tot=totals(day),tg=targetsFor(date),sug=suggestTrain(date),isToday=date===todayStr();
-  const res=adaptive(date,day,tot,tg);
-  let h='<header class="top"><div class="min0"><h1>'+dayTitle(date)+'</h1><p class="sub">'+esc(dayKind(date))+'</p></div><div class="dnav">'
-   +'<button class="ib" data-act="dprev" aria-label="اليوم اللي قبله">'+chev(true)+'</button>'
-   +(isToday?"":'<button class="ib" data-act="dtoday" aria-label="رجوع للنهاردة">اليوم</button>')
-   +'<button class="ib" data-act="dnext" aria-label="اليوم اللي بعده">'+chev(false)+'</button><button class="ib" data-act="rstAsk" aria-label="ريسيت اليوم">↺ ريسيت Reset</button></div></header>';
-  if(S.ui.rst===date)h+='<div class="plan"><span class="pn">تمسح كل اللي اتسجل في اليوم ده؟</span><p class="sub">الأكل والمياه والنوم والخطوات والتمرين. مش هترجع تاني.</p><div class="row"><button class="btn sm" data-act="rstYes">اه، امسح</button><button class="btn ghost sm" data-act="rstNo">لا</button></div></div>';
-  const sumCard=card('<div class="sumrow">'+ring(tot.k,tg.kcal)+'<div class="macros">'+mrow("بروتين",tot.p,tg.protein,"--protein")+mrow("كارب",tot.c,tg.carbs,"--carb")+mrow("دهون",tot.f,tg.fat,"--fat")+'</div></div>'
-    +'<p class="hint">هدف اليوم '+tg.kcal+' سعر ('+(isTrainDay(date)?"يوم تمرين":"يوم راحة")+'). الأرقام تقريبية، المهم الاستمرار.</p>');
-  const remainH=remainHtml(res,tg,date);
-  const trioH='<div class="trio"><div class="tile"><span class="tl">مياه</span><div class="stp"><button class="up" data-act="water" data-v="1" aria-label="أكتر">+</button><b>'+(day.water||0)+'</b><button class="dn" data-act="water" data-v="-1" aria-label="أقل">−</button></div><span class="ts">من '+WG()+' كوباية</span></div>'
-    +'<div class="tile"><span class="tl">نوم</span><div class="stp"><button class="up" data-act="sleep" data-v="0.5" aria-label="أكتر">+</button><b>'+(day.sleep==null?"0":day.sleep)+'</b><button class="dn" data-act="sleep" data-v="-0.5" aria-label="أقل">−</button></div><span class="ts">ساعات (7 إلى 8)</span></div>'
-    +'<div class="tile"><label class="tl" for="stepsIn">خطوات</label><input class="inp" id="stepsIn" data-in="steps" type="number" inputmode="numeric" min="0" placeholder="0" value="'+(day.steps||"")+'"><span class="ts">الهدف 8000 إلى 10000</span></div></div>';
+function trainParts(date,day,sug){
   const main=[];(S.profile.gymDays>0?CYCLE:[]).concat((S.profile.acts||[]).map(a=>a.k)).forEach(k=>{if(main.indexOf(k)<0)main.push(k)});
   if(day.tType&&day.tType!=="rest"&&main.indexOf(day.tType)<0)main.push(day.tType);
   if(sug.train&&main.indexOf(sug.type)<0)main.push(sug.type);
@@ -354,6 +341,23 @@ function viewToday(){
     +(S.ui.moreAct?'<div class="chips">'+more.map(chip).join("")+'</div>':""):"");
   const trMins=(day.tType&&day.tType!=="rest"?'<p class="lb">المدة (دقيقة):</p><div class="chips">'+[30,45,60,90,120].map(n=>'<button class="chip" aria-pressed="'+(mins===n)+'" data-act="tmin" data-v="'+n+'">'+n+'</button>').join("")+'</div>'+(burn?'<p class="hint">حرق تقريبي حوالي '+burn+' سعر (تقدير، ومش بنزوده على سعراتك لأن هدفك محسوب لأيام التمرين أصلا).</p>':""):"");
   const trWarm=(day.tType==="rest"?"":'<label class="chk"><input type="checkbox" id="cardio" data-in="cardio"'+(day.cardio?" checked":"")+'> عملت تسخين قبل التمرين</label>');
+  return {main,more,types,sugText,mins,burn,tmode,chip,rstB,trSeg,trTypes,trMins,trWarm};
+}
+function viewToday(){
+  const date=S.date,day=peek(date),tot=totals(day),tg=targetsFor(date),sug=suggestTrain(date),isToday=date===todayStr();
+  const res=adaptive(date,day,tot,tg);
+  let h='<header class="top"><div class="min0"><h1>'+dayTitle(date)+'</h1><p class="sub">'+esc(dayKind(date))+'</p></div><div class="dnav">'
+   +'<button class="ib" data-act="dprev" aria-label="اليوم اللي قبله">'+chev(true)+'</button>'
+   +(isToday?"":'<button class="ib" data-act="dtoday" aria-label="رجوع للنهاردة">اليوم</button>')
+   +'<button class="ib" data-act="dnext" aria-label="اليوم اللي بعده">'+chev(false)+'</button><button class="ib" data-act="rstAsk" aria-label="ريسيت اليوم">↺ ريسيت Reset</button></div></header>';
+  if(S.ui.rst===date)h+='<div class="plan"><span class="pn">تمسح كل اللي اتسجل في اليوم ده؟</span><p class="sub">الأكل والمياه والنوم والخطوات والتمرين. مش هترجع تاني.</p><div class="row"><button class="btn sm" data-act="rstYes">اه، امسح</button><button class="btn ghost sm" data-act="rstNo">لا</button></div></div>';
+  const sumCard=card('<div class="sumrow">'+ring(tot.k,tg.kcal)+'<div class="macros">'+mrow("بروتين",tot.p,tg.protein,"--protein")+mrow("كارب",tot.c,tg.carbs,"--carb")+mrow("دهون",tot.f,tg.fat,"--fat")+'</div></div>'
+    +'<p class="hint">هدف اليوم '+tg.kcal+' سعر ('+(isTrainDay(date)?"يوم تمرين":"يوم راحة")+'). الأرقام تقريبية، المهم الاستمرار.</p>');
+  const remainH=remainHtml(res,tg,date);
+  const trioH='<div class="trio"><div class="tile"><span class="tl">مياه</span><div class="stp"><button class="up" data-act="water" data-v="1" aria-label="أكتر">+</button><b>'+(day.water||0)+'</b><button class="dn" data-act="water" data-v="-1" aria-label="أقل">−</button></div><span class="ts">من '+WG()+' كوباية</span></div>'
+    +'<div class="tile"><span class="tl">نوم</span><div class="stp"><button class="up" data-act="sleep" data-v="0.5" aria-label="أكتر">+</button><b>'+(day.sleep==null?"0":day.sleep)+'</b><button class="dn" data-act="sleep" data-v="-0.5" aria-label="أقل">−</button></div><span class="ts">ساعات (7 إلى 8)</span></div>'
+    +'<div class="tile"><label class="tl" for="stepsIn">خطوات</label><input class="inp" id="stepsIn" data-in="steps" type="number" inputmode="numeric" min="0" placeholder="0" value="'+(day.steps||"")+'"><span class="ts">الهدف 8000 إلى 10000</span></div></div>';
+  const {main,more,types,sugText,mins,burn,tmode,chip,rstB,trSeg,trTypes,trMins,trWarm}=trainParts(date,day,sug);
   const trainCard=card('<h2>التمرين</h2><p class="sub">'+esc(sugText)+'</p>'+trSeg+trTypes+trMins+trWarm);
   const plan=planFor(date),actv=activeSlots(date);
   const slotsH=[];
@@ -424,7 +428,8 @@ function viewToday(){
       +'<div class="hubpanel">'+panel+'</div><div class="hubfoot">'+nightB+rstB+'</div></div>';
     return h;
   }
-  h+=sumCard+remainH+trioH+trainCard+'<h2 style="margin-top:4px">الأكل والمشروبات</h2>'+slotsH.map(x=>x.html).join("")+nightB+rstB;
+  const trStat=card('<div class="row" style="justify-content:space-between;align-items:center"><div class="min0"><h2>التمرين</h2><p class="sub">'+esc(sugText)+(day.mins?' · '+day.mins+' دقيقة':'')+'</p></div><button class="btn sm" data-act="tab" data-v="train">'+(day.tType?'تفاصيل':'سجّل')+'</button></div>');
+  h+=sumCard+remainH+trioH+trStat+'<h2 style="margin-top:4px">الأكل والمشروبات</h2>'+slotsH.map(x=>x.html).join("")+nightB+rstB;
   return h;
 }
 
@@ -555,10 +560,7 @@ function viewFood(){
     return '<button class="schip'+(on?" on":"")+'" data-act="openSheet" data-v="'+x[0]+'" data-t="list"><span aria-hidden="true">'+SLE[x[0]][0]+'</span><b>'+x[1]+'</b><i>'+(on?"✓":"+")+'</i></button>'}).join("");
   let h='<header class="top"><div class="min0"><h1>الأكل</h1><p class="sub">اقترح، سجّل، واطبخ دايت.</p></div></header>';
   h+='<div class="frow span"><div class="fleft">'
-    +'<section class="fhero"><div class="fhch">'+KA.anime+'</div><div class="fhb"><h2>اقترحلي أكل</h2><p class="sub">ياممي واو! وجبة أو يوم كامل، بميزانيتك أو فري بادجت.</p><div class="row"><button class="btn" data-act="fsOpen" data-v="meal">وجبة واحدة</button><button class="btn" data-act="fsOpen" data-v="day">اليوم كله</button></div></div></section>'
-    +'<section class="card fcd ftd" style="--c:#16a34a"><div class="fch"><span class="fce" aria-hidden="true">🍽️</span><div class="min0"><h2>أكل '+esc(dayTitle(date))+'</h2><p class="sub">دوس على الوجبة عشان تسجّل فيها.</p></div></div>'
-    +'<div class="ftn"><div><b class="num">'+(rk>0?rk:0)+'</b><span>سعر باقي</span></div><div><b class="num">'+(rp>0?rp:0)+'</b><span>بروتين باقي</span></div><div><b class="num">'+r0(tot.k)+'</b><span>سعر اتاكلت</span></div></div>'
-    +'<div class="schips">'+chips+'</div></section>'
+    +'<section class="fhero"><div class="fhch">'+KA.anime+'</div><div class="fhb"><h2>اقترحلي أكل</h2><p class="sub">ياممي واو! وجبة أو يوم كامل، بميزانيتك أو فري بادجت.</p><p class="hint num">فاضلك النهارده '+(rk>0?rk:0)+' سعر و'+(rp>0?rp:0)+' جم بروتين.</p><div class="row"><button class="btn" data-act="fsOpen" data-v="meal">وجبة واحدة</button><button class="btn" data-act="fsOpen" data-v="day">اليوم كله</button></div></div></section>'
     +'<div class="qrow"><button class="qt items" data-act="docOpen" data-v="i"><span class="qti" aria-hidden="true">'+ITEMS_ART+'</span><b>أصنافي</b><small class="num">'+ncf+'</small></button>'
     +'<button class="qt favs" data-act="docOpen" data-v="f"><span class="qti" aria-hidden="true">⭐</span><b>وجباتي المفضلة</b><small class="num">'+fe.length+'</small></button></div>'
     +'</div>'
@@ -629,13 +631,8 @@ function viewTrain(){
   let h='<header class="top"><div class="min0"><h1>التمرين</h1><p class="sub">بنظّم الأيام ونتابع الراحة. التمارين نفسها إنت اللي بتحددها.</p></div></header>';
   h+=card('<h2>آخر 7 أيام</h2><div class="dots">'+days.map(d=>'<div class="dot'+((S.days[d]&&S.days[d].trained)?" on":"")+'"><i></i><span>'+SH[dow(d)]+'</span></div>').join("")+'</div>'
    +'<div class="kpis"><div class="kpi"><b class="num">'+cnt+'</b><span>تمرين (هدفك '+(gd==null?3:gd)+')</span></div><div class="kpi"><b class="num">'+avg(sl,"sleep")+'</b><span>متوسط النوم</span></div><div class="kpi"><b class="num">'+(st.length?r0(st.reduce((s,x)=>s+x.steps,0)/st.length):"–")+'</b><span>متوسط الخطوات</span></div></div>');
+  {const TP=trainParts(date,peek(date),sug);h+=card('<h2>النهاردة</h2><p class="sub">'+esc(TP.sugText)+'</p>'+TP.trSeg+TP.trTypes+TP.trMins+TP.trWarm)}
   h+=progCard();
-  h+=card('<h2>النهاردة</h2><p>'+(sug.train?'المقترح: <b>'+TT[sug.type]+'</b>':'المقترح: <b>راحة</b> ('+esc(sug.why)+')')+'</p><p class="sub">ترتيبك: '+CYCLE.map(k=>TT[k]).join(" ← ")+'. بين كل يومين تمرين متتاليين يوم راحة أو مشي. تقدر تغيّر التقسيمة وعدد الأيام من إعدادات التقدم.</p>'
-    +((S.profile.acts||[]).length?'<p class="sub">رياضاتك: '+S.profile.acts.map(a=>esc(TT[a.k])+((a.days||[]).length?" ("+a.days.map(n=>DAYN[n]).join("، ")+")":"")).join(" | ")+'</p>':"")+'<button class="btn ghost" data-act="tab" data-v="today">سجّل التمرين في النهاردة</button>');
-  h+=card('<h2>بعيد عن الجيم</h2>'+det("tr1","مشي وخطوات","<p>8000 إلى 10000 خطوة في اليوم. لو شغلك قدام الشاشة، قوم كل ساعة 5 دقايق.</p><p>في أيام الراحة، مشي هادي 20 إلى 30 دقيقة بيحرق دهون من غير ما يتعب العضل.</p>")
-    +det("tr2","النوم والراحة","<p>7 إلى 8 ساعات. قلة النوم بتزوّد الجوع وبتقلل الطاقة والأداء.</p>")
-    +det("tr3","بعد التمرين","<p>وجبة فيها بروتين (فراخ أو لحمة أو سمك أو زبادي يوناني أو بيض) في خلال ساعتين، ومياه كتير.</p>"));
-
   return h;
 }
 
@@ -1281,7 +1278,7 @@ function act(name,t){
     case"ptAdd":{const n=($("#exN").value||"").trim().slice(0,40);if(!n){toast("اكتب اسم التمرين");return}const P=S.profile;P.prog=P.prog||{};(P.prog[v]=P.prog[v]||[]).push({n,s:clamp(Math.round(Number($("#exS").value)||3),1,10),r:($("#exR").value||"8-12").trim().slice(0,10)});saveProfile();render();break}
     case"lgAdd":{const a=v.split(":"),ex=((S.profile.prog||{})[a[0]]||[])[+a[1]];if(!ex)break;const kg=Number($("#kg_"+a[1]).value),rp=Number($("#rp_"+a[1]).value);if(!(rp>0)||!(kg>=0)||$("#kg_"+a[1]).value===""){toast("اكتب الوزن والتكرار");return}mut(todayStr(),d=>{d.lifts=d.lifts||{};(d.lifts[ex.n]=d.lifts[ex.n]||[]).push([kg,Math.round(rp)]);if(!d.tType||d.tType==="rest"){d.tType=a[0];d.trained=true}});break}
     case"lgDel":{const a=v.split(":"),ex=((S.profile.prog||{})[a[0]]||[])[+a[1]];if(!ex)break;mut(todayStr(),d=>{const l=(d.lifts||{})[ex.n];if(l)l.splice(+a[2],1)});break}
-    case"tab":S.tab=v;render(false);window.scrollTo(0,0);if(v==="prog")loadPhotos();break;
+    case"tab":S.tab=v;if(v==="train")S.date=todayStr();render(false);window.scrollTo(0,0);if(v==="prog")loadPhotos();break;
     case"dprev":S.date=addDays(S.date,-1);render();break;
     case"dnext":S.date=addDays(S.date,1);render();break;
     case"dtoday":S.date=todayStr();render();break;

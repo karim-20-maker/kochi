@@ -459,3 +459,4 @@ html[data-theme="dark"] .slc{background:var(--surface)}
 .exadd{margin-top:8px}.exadd summary{cursor:pointer;font-weight:700;color:var(--accent);padding:6px 0}
 .chip .x{border:0;background:transparent;color:inherit;font-size:15px;padding:0 0 0 4px;cursor:pointer}
 .exadd summary{list-style:none}.exadd summary::-webkit-details-marker{display:none}
+.fhb .hint{color:#5a3208;font-weight:600}

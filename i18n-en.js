@@ -81,4 +81,6 @@ window.KOCHI_EN=[["↺ ريسيت Reset","↺ Reset"],["الأحد","Sunday"],["
 ["لوحة عملائي","My clients dashboard"],
 ["كوتشك: ","Your coach: "],
 ["كوتشي: ","My coach: "],
-["الرسايل","Messages"]];
+["الرسايل","Messages"],
+["فاضلك النهارده ","You have left today: "],
+["تفاصيل","Details"]];
