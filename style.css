@@ -449,3 +449,6 @@ html[data-theme="dark"] .slc{background:var(--surface)}
 .viewer{max-height:calc(100dvh - 120px)}
 .viewer.tall{height:auto;max-height:calc(100dvh - 120px)}
 .ov.mid{padding-bottom:max(16px,env(safe-area-inset-bottom))}
+
+.remb{position:fixed;z-index:35;top:max(10px,env(safe-area-inset-top));inset-inline:10px;max-width:520px;margin-inline:auto;background:var(--surface);border:1.5px solid var(--accent);border-radius:18px;padding:12px 14px;box-shadow:0 14px 34px -10px rgba(0,0,0,.55);display:flex;flex-direction:column;gap:8px;max-height:60dvh;overflow-y:auto}
+.remb h2{margin:0;font-size:16px;padding-inline-end:40px}.remb .plan{margin:0}.remb .rx{position:absolute;top:8px;inset-inline-end:8px;width:32px;height:32px;margin:0}

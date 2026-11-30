@@ -1207,10 +1207,12 @@ function RM(){
   return S.rm;
 }
 function remSave(){try{localStorage.setItem("kochi-rem",JSON.stringify(S.rm))}catch(e){}}
+const BOOT=Date.now();
 function checkReminders(){
+  if(document.hidden||Date.now()-BOOT<4*6e4)return;
   if((S.mode==="coach"&&S.profile.asCoach)||S.loading||S.auth==='out'||S.auth==='wait'||!S.profile.onboarded||S.ob||S.profile.rem===0||S.rmOpen||S.sheet||S.viewer||S.flow||(S.profile.sl&&S.profile.sl.asleep))return;
   const date=todayStr(),day=peek(date);if(day.closed)return;
-  const sc=SC(),rm=RM(),now=nowHour(),t0=Date.now(),due=[];
+  const sc=SC(),rm=RM(),now=nowHour(),t0=Date.now(),due=[];if(t0-(rm.last||0)<45*6e4)return;
   activeSlots(date).forEach(s=>{
     if(s==="s")return;const t=thr(sc[s]);
     if(now<t||now>t+6)return;
@@ -1219,18 +1221,18 @@ function checkReminders(){
   });
   let water=null;const wk=thr(sc.wake),sl=thr(sc.sleep);
   if(now>=wk&&now<=sl&&sl>wk){const exp=Math.round(WG()*clamp((now-wk)/(sl-wk),0,1)),have=day.water||0;
-    if(exp-have>=2&&t0-(rm.wlast||0)>90*6e4)water={exp,have}}
+    if(exp-have>=3&&t0-(rm.wlast||0)>120*6e4)water={exp,have}}
   if(!due.length&&!water)return;
   if(water){rm.wlast=t0;remSave()}
-  S.rmOpen={due,water};drawRem();
+  rm.last=t0;remSave();S.rmOpen={due,water};drawRem();
 }
 function drawRem(){
   const h=$("#remHost"),r=S.rmOpen;if(!r){h.innerHTML="";return}
   const sc=SC();let b='<h2 id="remT">تذكير</h2>';
   r.due.forEach(s=>{b+='<div class="plan"><span class="pn">معاد '+slotName(s)+' ('+esc(sc[s])+') ولسه مسجلتش حاجة</span><div class="row"><button class="btn sm" data-act="remLog" data-v="'+s+'">سجّل '+slotName(s)+'</button><button class="btn sm ghost" data-act="remLater" data-v="'+s+'">بعد 15 دقيقة</button><button class="btn sm ghost" data-act="remSkip" data-v="'+s+'">مش هاكلها</button></div></div>'});
   if(r.water)b+='<div class="plan"><span class="pn">المياه: شربت '+r.water.have+' كوباية بس، والمفروض توصل حوالي '+r.water.exp+' دلوقتي. اشرب كوباية.</span><div class="row"><button class="btn sm" data-act="remWater" data-v="1">شربت كوباية</button><button class="btn sm" data-act="remWater" data-v="2">كوبايتين</button></div></div>';
-  b+='<button class="btn ghost" data-act="remClose">إغلاق</button>';
-  h.innerHTML='<div class="ov mid" data-act="remClose"><div class="viewer" role="alertdialog" aria-modal="true" aria-labelledby="remT">'+b+'</div></div>';
+  b='<button class="xclose rx" data-act="remClose" aria-label="إغلاق">✕</button>'+b;
+  h.innerHTML='<div class="remb" role="alert" aria-labelledby="remT">'+b+'</div>';
 }
 function remDone(s){if(S.rmOpen){S.rmOpen.due=S.rmOpen.due.filter(x=>x!==s);if(!S.rmOpen.due.length&&!S.rmOpen.water)S.rmOpen=null}drawRem()}
 
@@ -1374,7 +1376,7 @@ function act(name,t){
     case"remLater":{const rm=RM();rm.snooze[v]=Date.now()+15*6e4;remSave();remDone(v);break}
     case"remSkip":{const rm=RM();rm.skip[v]=1;remSave();remDone(v);break}
     case"remWater":{mut(todayStr(),d=>{d.water=clamp((d.water||0)+Number(v),0,30)});if(S.rmOpen){S.rmOpen.water=null;if(!S.rmOpen.due.length)S.rmOpen=null}drawRem();toast("تمام، كمّل مياه");break}
-    case"remClose":{const rm=RM(),t0=Date.now();if(S.rmOpen)S.rmOpen.due.forEach(x=>{rm.snooze[x]=t0+15*6e4});remSave();S.rmOpen=null;drawRem();break}
+    case"remClose":{const rm=RM(),t0=Date.now();if(S.rmOpen)S.rmOpen.due.forEach(x=>{rm.snooze[x]=t0+60*6e4});remSave();S.rmOpen=null;drawRem();break}
     case"sleepNow":{const d=todayStr(),n=new Date();
       mutQuiet(d,x=>{x.closed=true;x.sleepAt=hhmm(n)});
       S.profile.sl={asleep:true,day:d,at:n.getTime()};saveProfile();
