@@ -332,7 +332,7 @@ function viewToday(){
   let h='<header class="top"><div class="min0"><h1>'+dayTitle(date)+'</h1><p class="sub">'+esc(dayKind(date))+'</p></div><div class="dnav">'
    +'<button class="ib" data-act="dprev" aria-label="اليوم اللي قبله">'+chev(true)+'</button>'
    +(isToday?"":'<button class="ib" data-act="dtoday" aria-label="رجوع للنهاردة">اليوم</button>')
-   +'<button class="ib" data-act="dnext" aria-label="اليوم اللي بعده">'+chev(false)+'</button><button class="ib" data-act="rstAsk" aria-label="ريسيت اليوم">↺ ريسيت</button></div></header>';
+   +'<button class="ib" data-act="dnext" aria-label="اليوم اللي بعده">'+chev(false)+'</button><button class="ib" data-act="rstAsk" aria-label="ريسيت اليوم">↺ ريسيت Reset</button></div></header>';
   if(S.ui.rst===date)h+='<div class="plan"><span class="pn">تمسح كل اللي اتسجل في اليوم ده؟</span><p class="sub">الأكل والمياه والنوم والخطوات والتمرين. مش هترجع تاني.</p><div class="row"><button class="btn sm" data-act="rstYes">اه، امسح</button><button class="btn ghost sm" data-act="rstNo">لا</button></div></div>';
   const sumCard=card('<div class="sumrow">'+ring(tot.k,tg.kcal)+'<div class="macros">'+mrow("بروتين",tot.p,tg.protein,"--protein")+mrow("كارب",tot.c,tg.carbs,"--carb")+mrow("دهون",tot.f,tg.fat,"--fat")+'</div></div>'
     +'<p class="hint">هدف اليوم '+tg.kcal+' سعر ('+(isTrainDay(date)?"يوم تمرين":"يوم راحة")+'). الأرقام تقريبية، المهم الاستمرار.</p>');
