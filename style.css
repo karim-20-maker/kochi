@@ -452,3 +452,10 @@ html[data-theme="dark"] .slc{background:var(--surface)}
 
 .remb{position:fixed;z-index:35;top:max(10px,env(safe-area-inset-top));inset-inline:10px;max-width:520px;margin-inline:auto;background:var(--surface);border:1.5px solid var(--accent);border-radius:18px;padding:12px 14px;box-shadow:0 14px 34px -10px rgba(0,0,0,.55);display:flex;flex-direction:column;gap:8px;max-height:60dvh;overflow-y:auto}
 .remb h2{margin:0;font-size:16px;padding-inline-end:40px}.remb .plan{margin:0}.remb .rx{position:absolute;top:8px;inset-inline-end:8px;width:32px;height:32px;margin:0}
+
+.exr{border-top:1px solid var(--line);padding:10px 0;display:flex;flex-direction:column;gap:6px}
+.exh{display:flex;align-items:center;gap:8px}.exh b{flex:1;min-width:0}
+.exin{display:flex;gap:6px;align-items:center}.exin .inp{flex:1;min-width:0;padding:10px 8px;text-align:center}.exin .btn{flex:none}
+.exadd{margin-top:8px}.exadd summary{cursor:pointer;font-weight:700;color:var(--accent);padding:6px 0}
+.chip .x{border:0;background:transparent;color:inherit;font-size:15px;padding:0 0 0 4px;cursor:pointer}
+.exadd summary{list-style:none}.exadd summary::-webkit-details-marker{display:none}

@@ -377,7 +377,7 @@ function viewToday(){
         if(res.passed.indexOf("b")>=0)b+='<p class="sub">فات ميعاده؟ لو فطرت سجّله من هنا.</p>';
         const fv=favsOf("b");
         if(fv.length&&opts[0]==="B1")fv.forEach((f,i)=>{b+=favCard(f,"b",i)});
-        else opts.forEach(pid=>{b+=planCard(PM[pid],PM[pid].it,pmMacro(pid),{pid,f:1,slot:id,tag:"",alt:false})});
+        else{const ai=(S.alt[date+id]||0)%(opts.length||1),pid=opts[ai];if(pid)b+=planCard(PM[pid],PM[pid].it,pmMacro(pid),{pid,f:1,slot:id,tag:"",alt:opts.length>1})}
       }else if(opts.length){
         const ai=(S.alt[date+id]||0)%opts.length,pid=opts[ai];
         b+=planCard(PM[pid],PM[pid].it,pmMacro(pid),{pid,f:1,slot:id,tag:"",alt:opts.length>1});
@@ -422,10 +422,10 @@ function viewToday(){
       +'<div class="htiles">'+tile("food","🍽️","الأكل",eaten+"/"+tot5,r0(tot.k)+" سعر اتاكلت","#16a34a")+tile("train","🏋️","التمرين",tmode==="rest"?"راحة":(day.tType?"✓":"–"),esc(trLabel),"#8b5cf6")
       +stp("مياه","water",1,day.water||0,"من "+WG()+" كوباية")+stp("نوم","sleep",.5,day.sleep==null?"–":day.sleep,"ساعات (7 إلى 8)")
       +'<div class="htile st sm"><label class="tl" for="stepsIn">خطوات</label><input class="inp" id="stepsIn" data-in="steps" type="number" inputmode="numeric" min="0" placeholder="0" value="'+(day.steps||"")+'"><span class="ts">الهدف 8000 إلى 10000</span></div></div>'
-      +'<div class="hubpanel">'+panel+'</div><div class="hubfoot">'+askB+nightB+rstB+'</div></div>';
+      +'<div class="hubpanel">'+panel+'</div><div class="hubfoot">'+nightB+rstB+'</div></div>';
     return h;
   }
-  h+=sumCard+remainH+trioH+trainCard+'<h2 style="margin-top:4px">الأكل والمشروبات</h2>'+slotsH.map(x=>x.html).join("")+askB+nightB+rstB;
+  h+=sumCard+remainH+trioH+trainCard+'<h2 style="margin-top:4px">الأكل والمشروبات</h2>'+slotsH.map(x=>x.html).join("")+nightB+rstB;
   return h;
 }
 
@@ -476,15 +476,12 @@ function drinksCard(day,res,logged,sk,entries){
 }
 function remainHtml(res,tg,date){
   if(date<todayStr())return "";
-  const r=res.rem;let b='<h2>الباقي النهاردة</h2>';
-  if(r.k>=0)b+='<div class="kpis k4"><div class="kpi"><b class="num">'+r0(r.k)+'</b><span>سعر</span></div><div class="kpi"><b class="num">'+r0(Math.max(0,r.p))+'</b><span>بروتين جم</span></div><div class="kpi"><b class="num">'+r0(Math.max(0,r.c))+'</b><span>كارب جم</span></div><div class="kpi"><b class="num">'+r0(Math.max(0,r.f))+'</b><span>دهون جم</span></div></div>';
-  else b+='<p><b>عدّيت الهدف بـ '+r0(-r.k)+' سعر.</b> خفّف اللي جاي واكتفي بمياه وقهوة من غير سكر.</p>';
-  const n=[];
-  if(res.passed.length)n.push('فاتك تسجّل: '+res.passed.map(slotName).join("، ")+'. لو كلتها سجّلها، والباقي هيتحدّث.');
-  if(res.done&&r.k>=0)n.push('خلصت سعراتك تقريبا. اكتفي بمياه وقهوة أو شاي من غير سكر.');
-  if(res.open.length&&!res.done)n.push('تحت كل وجبة ميزانيتها التقريبية، وبتتحدّث لوحدها كل ما تسجّل حاجة. دوس يلا نطبخ واختار اللي هتاكله.');
-  if(res.shake)n.push('غالبا هيفضل ناقص حوالي '+r0(res.pgap)+' جم بروتين بعد وجباتك. شيك البروتين في المشروبات هيكمّله.');
-  return card(b+n.map(x=>'<p class="sub">'+esc(x)+'</p>').join(""));
+  const r=res.rem,n=[];
+  if(r.k<0)n.push('<b>عدّيت الهدف بـ '+r0(-r.k)+' سعر.</b> خفّف اللي جاي واكتفي بمياه وقهوة من غير سكر.');
+  else if(res.done)n.push('خلصت سعراتك تقريبا. اكتفي بمياه وقهوة أو شاي من غير سكر.');
+  if(res.passed.length)n.push('فاتك تسجّل: '+res.passed.map(slotName).join("، ")+'. لو كلتها سجّلها والباقي هيتحدّث.');
+  if(res.shake&&!res.done)n.push('غالبا هيفضل ناقص حوالي '+r0(res.pgap)+' جم بروتين. شيك البروتين في المشروبات هيكمّله.');
+  return n.length?card(n.map(x=>'<p class="sub">'+x+'</p>').join("")):"";
 }
 function remToast(date){
   const t=totals(peek(date)),g=targetsFor(date),k=r0(g.kcal-t.k),p=r0(g.protein-t.p);
@@ -588,7 +585,39 @@ function viewInfo(){
     +det("s3","صوص طماطم سريع (40 سعر/100 جم)","<p>4 طماطم مبشورة + ثوم + معلقة صغيرة زيت + ملح وأوريجانو، تتسبك 15 دقيقة. من غير سكر.</p>")
     +det("s4","تتبيلة فراخ","<p>ثوم + ليمون + بابريكا + كمون + معلقة زبادي + ملح. ساعتين في التلاجة على الأقل.</p><p class='hint'>عند شراء الجاهز: اقرا الملصق، وسكر أقل من 5 جم/100 جم أحسن.</p>"));
   h+=fcard('🍔','#f97316','الأكل برة','',det("t1","قواعد سريعة","<ul class='pl'><li>ابدأ بالبروتين، وبعدين الخضار، والنشويات في الآخر.</li><li>نص طبق الرز أو المكرونة، ومن غير مشروب غازي.</li><li>متجوّعش نفسك قبل الأكل برة، ده بيخليك تاكل أكتر.</li><li>يوم الأكل برة مش يوم غش. سجّله تقديري وكمّل طبيعي.</li></ul>"));
+  h+=card('<h2>صحتك</h2><p class="sub">كلام عام ومش بديل لدكتور.</p>'
+    +det("hl1","النوم والسعرات","<p>7 إلى 8 ساعات نوم. وماتنزلش عن السعرات اللي في التطبيق: التجفيف الحاد والدهون القليلة بتأثر على الهرمونات والطاقة والمزاج. خلّي دهون صحية يوميا (بيض كامل، زيت زيتون، مكسرات).</p>")
+    +det("hl2","عناصر مهمة","<p>فيتامين د من الشمس 15 إلى 20 دقيقة، وممكن تحليل 25-OH لو مش عارف مستواه. أي مكمل يكون بعد تحليل ومع دكتور.</p>")
+    +det("hl3","حاجات تتجنبها","<p>المنشطات والستيرويدات والهرمونات حتى لو بتكبّر العضل: ضررها على الصحة والخصوبة كبير وممكن يفضل لشهور. التدخين والشيشة والكحول بيضروا الصحة العامة.</p>")
+    +det("hl4","امتى تروح لدكتور","<p>لو عندك مرض مزمن أو بتاخد علاج أو حامل أو بترضّع، استشير دكتور أو أخصائي تغذية قبل ما تمشي على أي خطة سعرات. وأي ألم أو دوخة أو إغماء أثناء التمرين: وقّف واستشير.</p>"));
   return h;
+}
+
+
+/* ---------- workout program ---------- */
+const EXL={chest:["بنش بريس بالبار","بنش مائل دامبل","فلاي كيبل","ضغط (Push-ups)"],back:["سحب علوي","تجديف بالبار","تجديف كيبل جالس","بول أب"],shoulders:["ضغط كتف دامبل","رفرفة جانبي","رفرفة خلفي","فيس بول"],front_delt:["ضغط كتف دامبل","رفرفة أمامي"],side_delt:["رفرفة جانبي","رفرفة جانبي كيبل"],rear_delt:["رفرفة خلفي","فيس بول"],biceps:["باي بالبار","باي دامبل","باي هامر"],triceps:["تراي حبل كيبل","ديبس","فرنش بريس"],quads:["سكوات","ليج بريس","ليج اكستنشن"],hams:["رومانيان ديدلفت","ليج كيرل"],calves:["سمانة واقف"],abs:["بلانك","رفع رجل","كرانش كيبل"]};
+const EXM={legs:["quads","hams","calves"],arms:["biceps","triceps"],back_chest:["chest","back"],arms_shoulders:["shoulders","biceps","triceps"],chest_tri:["chest","triceps"],back_bi:["back","biceps"],push:["chest","shoulders","triceps"],pull:["back","biceps"],upper:["chest","back","shoulders","biceps","triceps"],lower:["quads","hams","calves"],full:["chest","back","quads","shoulders","abs"]};
+function exTemplate(k){const ms=EXM[k]||[k],out=[],n=ms.length>3?1:(ms.length>1?2:4);ms.forEach(m=>{(EXL[m]||[]).slice(0,n).forEach(x=>out.push({n:x,s:3,r:"8-12"}))});return out}
+function lastLift(name,date){const ks=Object.keys(S.days).filter(d=>d<date&&S.days[d]&&S.days[d].lifts&&(S.days[d].lifts[name]||[]).length).sort();return ks.length?{d:ks[ks.length-1],s:S.days[ks[ks.length-1]].lifts[name]}:null}
+const fmtSets=s=>s.map(x=>x[0]+"×"+x[1]).join("، ");
+function progCard(){
+  const date=todayStr(),P=S.profile,pg=P.prog||{},day=peek(date),sug=suggestTrain(date);
+  const keys=CYCLE.filter(k=>TT[k]&&k!=="cardio"&&k!=="sport"&&k!=="rest");
+  if(!keys.length)return "";
+  const cur=(S.ui.pt&&keys.indexOf(S.ui.pt)>=0)?S.ui.pt:(keys.indexOf(day.tType)>=0?day.tType:(keys.indexOf(sug.type)>=0?sug.type:keys[0]));
+  const list=pg[cur]||[],lifts=day.lifts||{};
+  let b='<h2>برنامج التمرين</h2><p class="sub">اختار اليوم، سجّل كل سيت (كجم × تكرار) وهتشوف آخر مرة جنب كل تمرين.</p>'
+    +'<div class="chips">'+keys.map(k=>'<button class="chip" aria-pressed="'+(k===cur)+'" data-act="ptSel" data-v="'+k+'">'+esc(TT[k])+'</button>').join("")+'</div>';
+  if(!list.length)b+='<p class="hint">لسه مفيش تمارين ليوم '+esc(TT[cur])+'.</p><div class="row"><button class="btn" data-act="ptGen" data-v="'+cur+'">جهّز لي تمارين مقترحة</button></div>';
+  list.forEach((ex,i)=>{
+    const done=lifts[ex.n]||[],ll=lastLift(ex.n,date);
+    b+='<div class="exr"><div class="exh"><b>'+esc(ex.n)+'</b><span class="sub num">'+ex.s+' × '+esc(ex.r)+'</span><button class="x" data-act="ptDel" data-v="'+cur+':'+i+'" aria-label="شيل '+esc(ex.n)+'">×</button></div>'
+      +(ll?'<p class="hint">آخر مرة: '+esc(fmtSets(ll.s))+'</p>':'')
+      +(done.length?'<div class="chips">'+done.map((s,j)=>'<span class="chip on num">'+s[0]+' × '+s[1]+' <button class="x" data-act="lgDel" data-v="'+cur+':'+i+':'+j+'" aria-label="مسح السيت">×</button></span>').join("")+'</div>':"")
+      +'<div class="exin"><input class="inp" id="kg_'+i+'" type="number" inputmode="decimal" min="0" step="0.5" placeholder="كجم"><input class="inp" id="rp_'+i+'" type="number" inputmode="numeric" min="1" placeholder="تكرار"><button class="btn sm" data-act="lgAdd" data-v="'+cur+':'+i+'">+ سيت</button></div></div>';
+  });
+  b+='<details class="exadd"><summary>+ ضيف تمرين</summary><div class="exin"><input class="inp" id="exN" placeholder="اسم التمرين"><input class="inp" id="exS" type="number" inputmode="numeric" min="1" max="10" placeholder="سيتات" value="3"><input class="inp" id="exR" placeholder="تكرار 8-12"><button class="btn sm" data-act="ptAdd" data-v="'+cur+'">أضف</button></div></details>';
+  return card(b);
 }
 
 /* ---------- TRAIN ---------- */
@@ -601,16 +630,13 @@ function viewTrain(){
   let h='<header class="top"><div class="min0"><h1>التمرين</h1><p class="sub">بنظّم الأيام ونتابع الراحة. التمارين نفسها إنت اللي بتحددها.</p></div></header>';
   h+=card('<h2>آخر 7 أيام</h2><div class="dots">'+days.map(d=>'<div class="dot'+((S.days[d]&&S.days[d].trained)?" on":"")+'"><i></i><span>'+SH[dow(d)]+'</span></div>').join("")+'</div>'
    +'<div class="kpis"><div class="kpi"><b class="num">'+cnt+'</b><span>تمرين (هدفك '+(gd==null?3:gd)+')</span></div><div class="kpi"><b class="num">'+avg(sl,"sleep")+'</b><span>متوسط النوم</span></div><div class="kpi"><b class="num">'+(st.length?r0(st.reduce((s,x)=>s+x.steps,0)/st.length):"–")+'</b><span>متوسط الخطوات</span></div></div>');
+  h+=progCard();
   h+=card('<h2>النهاردة</h2><p>'+(sug.train?'المقترح: <b>'+TT[sug.type]+'</b>':'المقترح: <b>راحة</b> ('+esc(sug.why)+')')+'</p><p class="sub">ترتيبك: '+CYCLE.map(k=>TT[k]).join(" ← ")+'. بين كل يومين تمرين متتاليين يوم راحة أو مشي. تقدر تغيّر التقسيمة وعدد الأيام من إعدادات التقدم.</p>'
     +((S.profile.acts||[]).length?'<p class="sub">رياضاتك: '+S.profile.acts.map(a=>esc(TT[a.k])+((a.days||[]).length?" ("+a.days.map(n=>DAYN[n]).join("، ")+")":"")).join(" | ")+'</p>':"")+'<button class="btn ghost" data-act="tab" data-v="today">سجّل التمرين في النهاردة</button>');
   h+=card('<h2>بعيد عن الجيم</h2>'+det("tr1","مشي وخطوات","<p>8000 إلى 10000 خطوة في اليوم. لو شغلك قدام الشاشة، قوم كل ساعة 5 دقايق.</p><p>في أيام الراحة، مشي هادي 20 إلى 30 دقيقة بيحرق دهون من غير ما يتعب العضل.</p>")
     +det("tr2","النوم والراحة","<p>7 إلى 8 ساعات. قلة النوم بتزوّد الجوع وبتقلل الطاقة والأداء.</p>")
     +det("tr3","بعد التمرين","<p>وجبة فيها بروتين (فراخ أو لحمة أو سمك أو زبادي يوناني أو بيض) في خلال ساعتين، ومياه كتير.</p>"));
-  h+=card('<h2>صحتك</h2><p class="sub">كلام عام ومش بديل لدكتور.</p>'
-    +det("hl1","النوم والسعرات","<p>7 إلى 8 ساعات نوم. وماتنزلش عن السعرات اللي في التطبيق: التجفيف الحاد والدهون القليلة بتأثر على الهرمونات والطاقة والمزاج. خلّي دهون صحية يوميا (بيض كامل، زيت زيتون، مكسرات).</p>")
-    +det("hl2","عناصر مهمة","<p>فيتامين د من الشمس 15 إلى 20 دقيقة، وممكن تحليل 25-OH لو مش عارف مستواه. أي مكمل يكون بعد تحليل ومع دكتور.</p>")
-    +det("hl3","حاجات تتجنبها","<p>المنشطات والستيرويدات والهرمونات حتى لو بتكبّر العضل: ضررها على الصحة والخصوبة كبير وممكن يفضل لشهور. التدخين والشيشة والكحول بيضروا الصحة العامة.</p>")
-    +det("hl4","امتى تروح لدكتور","<p>لو عندك مرض مزمن أو بتاخد علاج أو حامل أو بترضّع، استشير دكتور أو أخصائي تغذية قبل ما تمشي على أي خطة سعرات. وأي ألم أو دوخة أو إغماء أثناء التمرين: وقّف واستشير.</p>"));
+
   return h;
 }
 
@@ -699,6 +725,12 @@ function viewProgress(){
     }else ph+='<p class="hint">لسه مفيش صور. ابدأ بصورة النهاردة كنقطة بداية.</p>';
   }
   h+=card(ph);
+  return h;
+}
+
+function viewSettings(){
+  const P=S.profile,tg=calc(true),tr=calc(false);
+  let h='<header class="top"><div class="min0"><h1>الإعدادات</h1><p class="sub">مواعيدك وبياناتك وحسابك والكوتش.</p></div></header>';
   // settings
   const g=GOALS[P.goal]||GOALS.cut;
   const SCH=SC(),tin=(k,l)=>'<div><label class="lb" for="sch_'+k+'">'+l+'</label><input class="inp" id="sch_'+k+'" data-in="sch" data-k="'+k+'" type="time" value="'+esc(SCH[k])+'"></div>';
@@ -771,6 +803,8 @@ function waReportText(date){
 function viewCoach(){
   const P=S.profile,mc=P.myCoach,gpt=true;
   let h='<header class="top"><div class="min0"><h1>الكوتش</h1><p class="sub">'+(mc?'كوتشك الخاص: '+esc(mc.n)+'. أو اسأل ChatGPT.':'بنجهّز لك البرومبت ببياناتك، وإنت بتبعته لـ ChatGPT بحسابك المجاني.')+'</p></div></header>';
+  h+=(P.asCoach?card('<h2>إنت كوتش</h2><p class="sub">لوحة عملائك فيها تحديثاتهم ورسايلهم.</p><div class="row"><button class="btn" data-act="mode" data-v="coach">افتح لوحة عملائي</button></div>')
+    :card('<h2>إنت كوتش؟</h2><p class="sub">فعّل حساب كوتش واربط عملاءك بكود دعوة، وتابع أكلهم ومياههم ونومهم من مكان واحد.</p><div class="row"><button class="btn ghost" data-act="tab" data-v="set">فعّل حساب كوتش</button></div>'));
   if(!mc)h+=card('<h2>عندك كوتش خاص؟</h2><p class="sub">اكتب كوده أو الصق الرابط اللي بعتهولك. بياناتك اللي سجلتها قبل كده فاضلة معاك زي ما هي، والكوتش هيشوف بعد موافقتك إجماليات آخر 7 أيام بس، وتقدر تفصله في أي وقت.</p><label class="lb" for="clIn">كود الكوتش</label><input class="inp" id="clIn" data-in="cl" placeholder="مثلا KARIM2741" aria-label="كود الكوتش" autocapitalize="characters" value="'+esc(S.ui.cl||"")+'"><div class="row"><button class="btn" data-act="coachLink">اربط بالكوتش</button></div>');
   if(mc&&mc.u&&P.share){S.msgNew=0;h+=card('<h2>رسايل مع كوتشي ('+esc(mc.n)+')</h2>'+bubbles(S.msgs||[],"client")+'<textarea class="inp" id="msgIn" data-in="msgd" placeholder="اكتب رسالة لكوتشك">'+esc(S.ui.msgDraft||"")+'</textarea><div class="row"><button class="btn" data-act="msgSend">ابعت</button></div>')}
   h+=card('<h2>اسأل الكوتش</h2><label class="lb" for="chatIn">سؤالك</label><textarea class="inp" id="chatIn" data-in="chat" placeholder="مثلا: أنا جعان بالليل، آكل إيه؟">'+esc(S.ui.draft)+'</textarea>'
@@ -792,7 +826,7 @@ const ICON_SUN='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stro
 function curTheme(){return document.documentElement.getAttribute("data-theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light")}
 function setTheme(t){document.documentElement.setAttribute("data-theme",t);try{localStorage.setItem("kochi-theme",t)}catch(e){}const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"#0E1713":"#1E5B4A")}
 const ICON_GLOBE='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/></svg>';
-function utilBtns(){const d=curTheme()==="dark";return '<button class="chip ic" data-act="lang" aria-label="'+(LTR?"Language: switch to Arabic":"Language: switch to English")+'" title="'+(LTR?"عربي":"English")+'">'+ICON_GLOBE+'<b class="lgl">'+(LTR?"ع":"EN")+'</b></button><button class="chip ic" data-act="theme" aria-label="'+(d?"الوضع الفاتح":"الوضع الداكن")+'" title="'+(d?"الوضع الفاتح":"الوضع الداكن")+'">'+(d?ICON_SUN:ICON_MOON)+'</button>'}
+function utilBtns(){const d=curTheme()==="dark";return '<button class="chip ic" data-act="lang" aria-label="'+(LTR?"Language: switch to Arabic":"Language: switch to English")+'" title="'+(LTR?"عربي":"English")+'">'+ICON_GLOBE+'<b class="lgl">'+(LTR?"ع":"EN")+'</b></button><button class="chip ic" data-act="tab" data-v="set" aria-label="الإعدادات" title="الإعدادات">⚙️</button><button class="chip ic" data-act="theme" aria-label="'+(d?"الوضع الفاتح":"الوضع الداكن")+'" title="'+(d?"الوضع الفاتح":"الوضع الداكن")+'">'+(d?ICON_SUN:ICON_MOON)+'</button>'}
 function utilBar(){return '<div class="row" style="justify-content:flex-end;margin:8px 0;gap:8px">'+utilBtns()+'</div>'}
 function modeBar(){
   if(S.auth!=="in"||!S.user)return "";
@@ -1240,6 +1274,12 @@ function remDone(s){if(S.rmOpen){S.rmOpen.due=S.rmOpen.due.filter(x=>x!==s);if(!
 function act(name,t){
   const v=t.dataset.v;
   switch(name){
+    case"ptSel":S.ui.pt=v;render();break;
+    case"ptGen":{const P=S.profile;P.prog=P.prog||{};P.prog[v]=exTemplate(v);saveProfile();render();break}
+    case"ptDel":{const a=v.split(":"),P=S.profile;((P.prog||{})[a[0]]||[]).splice(+a[1],1);saveProfile();render();break}
+    case"ptAdd":{const n=($("#exN").value||"").trim().slice(0,40);if(!n){toast("اكتب اسم التمرين");return}const P=S.profile;P.prog=P.prog||{};(P.prog[v]=P.prog[v]||[]).push({n,s:clamp(Math.round(Number($("#exS").value)||3),1,10),r:($("#exR").value||"8-12").trim().slice(0,10)});saveProfile();render();break}
+    case"lgAdd":{const a=v.split(":"),ex=((S.profile.prog||{})[a[0]]||[])[+a[1]];if(!ex)break;const kg=Number($("#kg_"+a[1]).value),rp=Number($("#rp_"+a[1]).value);if(!(rp>0)||!(kg>=0)||$("#kg_"+a[1]).value===""){toast("اكتب الوزن والتكرار");return}mut(todayStr(),d=>{d.lifts=d.lifts||{};(d.lifts[ex.n]=d.lifts[ex.n]||[]).push([kg,Math.round(rp)]);if(!d.tType||d.tType==="rest"){d.tType=a[0];d.trained=true}});break}
+    case"lgDel":{const a=v.split(":"),ex=((S.profile.prog||{})[a[0]]||[])[+a[1]];if(!ex)break;mut(todayStr(),d=>{const l=(d.lifts||{})[ex.n];if(l)l.splice(+a[2],1)});break}
     case"tab":S.tab=v;render(false);window.scrollTo(0,0);if(v==="prog")loadPhotos();break;
     case"dprev":S.date=addDays(S.date,-1);render();break;
     case"dnext":S.date=addDays(S.date,1);render();break;
@@ -1612,7 +1652,7 @@ function render(keep){
   else if(S.loading){body='<div class="card"><p class="sub">بجهّز بياناتك...</p></div>';nav=false}
   else if(!S.profile.onboarded||S.ob){body=obView();nav=false}
   else if(S.auth==="in"&&S.profile.asCoach&&S.mode==="coach"){body=modeBar()+viewClients();nav=false;wide=true}
-  else{applyPendingCoach();const v={today:viewToday,food:viewFood,train:viewTrain,prog:viewProgress,info:viewInfo,coach:viewCoach}[S.tab]||viewToday;body=modeBar()+consentBanner()+v();wide=true;
+  else{applyPendingCoach();const v={today:viewToday,food:viewFood,train:viewTrain,prog:viewProgress,info:viewInfo,coach:viewCoach,set:viewSettings}[S.tab]||viewToday;body=modeBar()+consentBanner()+v();wide=true;
     if(S.auth==="local"&&S.tab==="today")body='<div class="card"><p class="sub">وضع تجريبي: بياناتك محفوظة على الجهاز ده بس. لتسجيل الدخول والتزامن، ضيف إعدادات Firebase.</p></div>'+body}
   if(body.indexOf('data-act="theme"')<0)body=utilBar()+body;
   $("#app").innerHTML='<main class="app'+(wide?' wide':'')+'">'+body+'</main>'+(nav?navHtml():"");
