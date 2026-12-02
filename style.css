@@ -1,18 +1,18 @@
 /* Layout: one-column phone app. Date bar on top, scrolling cards, fixed bottom tab bar, bottom sheet for adding food. */
 :root{
-  --bg:#F1F4F0; --surface:#FFFFFF; --surface2:#E7EDE7; --ink:#13211B; --muted:#58675F; --line:#D8E0D8;
+  --bg:#E4EAE4; --surface:#FFFFFF; --surface2:#E3EAE3; --ink:#0E1A14; --muted:#4A5A52; --line:#B9C6BD;
   --accent:#1E5B4A; --accent-ink:#FFFFFF; --accent-soft:#DCEBE4;
   --protein:#C24A36; --carb:#BF8310; --fat:#3F72B5;
   --good:#1E7A55; --warn:#B7791F; --bad:#B8372B;
   --font-display:"Cairo","Segoe UI",Tahoma,sans-serif; --font-body:"Tajawal","Segoe UI",Tahoma,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0E1713; --surface:#16231D; --surface2:#1F2F27; --ink:#E7EFE9; --muted:#9BAAA2; --line:#2A3A31;
+  --bg:#0A110E; --surface:#16231D; --surface2:#21332A; --ink:#EEF4F0; --muted:#A9B8B0; --line:#3C5246;
   --accent:#5CC9A3; --accent-ink:#06231A; --accent-soft:#1A3A2F;
   --protein:#E0605B; --carb:#D29A2C; --fat:#5E94DB;
   --good:#5CC9A3; --warn:#E3B04A; --bad:#F0806E; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0E1713; --surface:#16231D; --surface2:#1F2F27; --ink:#E7EFE9; --muted:#9BAAA2; --line:#2A3A31;
+  --bg:#0A110E; --surface:#16231D; --surface2:#21332A; --ink:#EEF4F0; --muted:#A9B8B0; --line:#3C5246;
   --accent:#5CC9A3; --accent-ink:#06231A; --accent-soft:#1A3A2F;
   --protein:#E0605B; --carb:#D29A2C; --fat:#5E94DB;
   --good:#5CC9A3; --warn:#E3B04A; --bad:#F0806E; color-scheme:dark}
@@ -473,3 +473,19 @@ select.inp{min-width:0}
 .set .x{width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.12);color:inherit;font-size:12px;line-height:1;cursor:pointer;padding:0}
 .dn{white-space:nowrap}.rchk{display:flex;align-items:center;gap:4px;white-space:nowrap;font-size:14px}.rchk input{width:18px;height:18px}
 .pday .exh{flex-wrap:wrap}.pday .exh .inp{min-width:120px}
+
+/* v87: clearer structure */
+.card{border:1.5px solid var(--line);box-shadow:0 2px 6px rgba(15,40,28,.10);gap:12px}
+.card>h2:first-child,.card>.exh:first-child>h2{padding-bottom:8px;border-bottom:2px solid var(--accent);margin-bottom:2px}
+.card h2{font-size:18px}
+.inp,select.inp{border:1.5px solid var(--muted)}
+.inp:focus{outline:2px solid var(--accent);border-color:var(--accent)}
+.chip{border:1.5px solid var(--muted)}
+.chip[aria-pressed="true"],.chip.on{border-color:var(--accent)}
+.tile{border:1.5px solid var(--line);box-shadow:0 1px 4px rgba(15,40,28,.08)}
+.pday{border:1.5px solid var(--accent);border-radius:14px;padding:10px;margin:6px 0}
+.pex{border:1px solid var(--line);border-radius:12px;padding:8px;margin:6px 0;background:var(--surface2)}
+.exr{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;background:var(--surface2)}
+details{border-top:1.5px solid var(--line)}
+.ent{border-top:1.5px solid var(--line)}
+.nav{border-top:2px solid var(--line)}
