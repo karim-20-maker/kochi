@@ -141,4 +141,9 @@ window.KOCHI_EN=[["↺ ريسيت Reset","↺ Reset"],["الأحد","Sunday"],["
 ["قالب","Template"],
 ["ضهر","Back"],
 ["باي","Biceps"],
-["ذكر","Male"]];
+["ذكر","Male"],
+["تحديث التطبيق","Update app"],
+["النسخة: ","Version: "],
+[". لو حاسس إن التطبيق مش بيتحدّث، دوس هنا.",". If the app doesn't seem to update, tap here."],
+["حدّث التطبيق دلوقتي","Update the app now"],
+["بحدّث...","Updating..."]];

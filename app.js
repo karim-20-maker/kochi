@@ -14,6 +14,7 @@ const todayStr=()=>ds(new Date(Date.now()-5*36e5));
 const r0=n=>Math.round(n);
 const r1=n=>Math.round(n*10)/10;
 const clone=o=>JSON.parse(JSON.stringify(o));
+const APP_V="v83";
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const uid=()=>Math.random().toString(36).slice(2,9);
 const DAYN=["الأحد","الاتنين","التلات","الأربع","الخميس","الجمعة","السبت"];
@@ -792,6 +793,7 @@ function viewSettings(){
   h+=card('<h2>حسابي</h2>'+(S.user?'<p class="sub">'+esc(S.user.email||"حساب جوجل")+'</p>':'<p class="sub">وضع تجريبي: بياناتك محفوظة على الجهاز ده بس.</p>')
     +'<div class="row"><button class="btn ghost sm" data-act="exportData">تصدير بياناتي (ملف)</button></div>'
     +(S.ui.wipe?'<p class="msg">ده هيمسح كل أكلك وصورك وبياناتك نهائيا. متأكد؟</p><div class="row"><button class="btn danger sm" data-act="wipeOk">اه امسح كل حاجة</button><button class="btn ghost sm" data-act="wipeNo">لأ</button></div>':'<button class="btn ghost sm" data-act="wipe">مسح كل بياناتي</button>'));
+  h+=card('<h2>تحديث التطبيق</h2><p class="sub">النسخة: <b class="num">'+APP_V+'</b>. لو حاسس إن التطبيق مش بيتحدّث، دوس هنا.</p><div class="row"><button class="btn ghost" data-act="forceUpdate">حدّث التطبيق دلوقتي</button></div>');
   h+='<p class="hint">كل الأرقام والنصايح في التطبيق عامة وتقريبية، ومش بديل لدكتور أو أخصائي تغذية.</p>';
   return h;
 }
@@ -1369,6 +1371,7 @@ function remDone(s){if(S.rmOpen){S.rmOpen.due=S.rmOpen.due.filter(x=>x!==s);if(!
 function act(name,t){
   const v=t.dataset.v;
   switch(name){
+    case"forceUpdate":{toast("بحدّث...");(async()=>{try{const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister()}catch(e){}try{const ks=await caches.keys();for(const k of ks)await caches.delete(k)}catch(e){}lsSave();location.replace(location.pathname+"?v="+Date.now())})();break}
     case"peOpen":peOpen(v);break;
     case"peClose":S.pe=null;render();break;
     case"peAuto":peAuto();break;
