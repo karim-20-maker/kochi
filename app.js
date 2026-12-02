@@ -299,7 +299,7 @@ async function sendMsg(from,uid,text){
   try{await msgCol(uid).add({from:from,text:text,at:Date.now()});if(from==="client"){shareSoon()}return true}
   catch(e){toast("مقدرتش أبعت الرسالة. جرّب تاني");return false}
 }
-function askCoach(o){if(o.u&&S.user){S.ui.consent=o}else{S.profile.myCoach=o;S.profile.coachMode="both";saveProfile()}}
+function askCoach(o){if(o.u&&S.user){S.ui.consent=o;try{localStorage.setItem("kochi-coach",o.code||"")}catch(e){}}else{S.profile.myCoach=o;S.profile.coachMode="both";saveProfile()}}
 function mut(date,fn){const d=getDay(date);fn(d);saveDay(date);render()}
 function mutQuiet(date,fn){const d=getDay(date);fn(d);saveDay(date)}
 
@@ -360,6 +360,7 @@ function trainParts(date,day,sug){
   return {main,more,types,sugText,mins,burn,tmode,chip,rstB,trSeg,trTypes,trMins,trWarm};
 }
 function viewToday(){
+  if(S.ui.consent)return '<header class="top"><div class="min0"><h1>ربط الكوتش</h1></div></header>'+consentBanner();
   if(managed()&&!planReady())return pendingPage(dayTitle(S.date));
   const date=S.date,day=peek(date),tot=totals(day),tg=targetsFor(date),sug=suggestTrain(date),isToday=date===todayStr();
   const res=adaptive(date,day,tot,tg);
@@ -568,6 +569,7 @@ function itemsDoc(){
     +'<div class="grid2">'+ci("n","اسم المنتج","مثلا: بسكويت دايجستف")+ci("k","سعرات /100جم")+ci("p","بروتين")+ci("c","كارب")+ci("f","دهون")+ci("u","وزن الحصة (جم، اختياري)")+'</div><button class="btn" data-act="cfAdd">أضف الصنف</button><button class="btn ghost" data-act="flowClose">إغلاق</button>'}
 const ITEMS_ART='<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="108" rx="34" ry="6" fill="#000" opacity=".2"/><path d="M30 44h60l-6 58H36z" fill="#fff7e6" stroke="#d99a00" stroke-width="3" stroke-linejoin="round"/><path d="M44 44q0-22 16-22t16 22" fill="none" stroke="#d99a00" stroke-width="4" stroke-linecap="round"/><rect x="42" y="60" width="36" height="24" rx="5" fill="#fff" stroke="#e5c27a" stroke-width="2"/><path d="M48 66v12M54 66v12M58 66v12M64 66v12M70 66v12" stroke="#334155" stroke-width="2.4"/><circle cx="92" cy="30" r="9" fill="#22c55e"/><path d="M92 25v10M87 30h10" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
 function viewFood(){
+  if(S.ui.consent)return '<header class="top"><div class="min0"><h1>ربط الكوتش</h1></div></header>'+consentBanner();
   if(managed()&&!planReady())return pendingPage('الأكل');
   const date=S.date,day=peek(date),tot=totals(day),tg=targetsFor(date);
   const sv=[],sw=[];KP.H.forEach((_,i)=>{((KA.HA[i]||[])[3]==="d"?sw:sv).push(hackSlide(i))});
@@ -664,6 +666,7 @@ function progCard(){
 
 /* ---------- TRAIN ---------- */
 function viewTrain(){
+  if(S.ui.consent)return '<header class="top"><div class="min0"><h1>ربط الكوتش</h1></div></header>'+consentBanner();
   if(managed()&&!planReady())return pendingPage('التمرين');
   const date=todayStr(),sug=suggestTrain(date),days=[6,5,4,3,2,1,0].map(i=>addDays(date,-i)),gd=S.profile.gymDays;
   const ds7=days.map(d=>S.days[d]).filter(Boolean);
@@ -1423,8 +1426,8 @@ function act(name,t){
       S.thUn=msgCol(v).orderBy("at","desc").limit(50).onSnapshot(q=>{S.thMsgs=mapMsgs(q);softRender()},()=>{});render();break}
     case"thSend":{sendMsg("coach",v,S.ui.thDraft).then(ok=>{if(ok){S.ui.thDraft="";render()}});break}
     case"cOpen":S.ui.open=S.ui.open||{};S.ui.open[v]=!S.ui.open[v];render();break;
-    case"consentYes":{const o=S.ui.consent;if(o){S.profile.myCoach=o;S.profile.coachMode="both";S.profile.share=true;S.ui.consent=null;saveProfile();startMsgs();toast("اتربطت بالكوتش "+o.n)}render();break}
-    case"consentNo":S.ui.consent=null;render();break
+    case"consentYes":{const o=S.ui.consent;try{localStorage.removeItem("kochi-coach")}catch(e){}if(o){S.profile.myCoach=o;S.profile.coachMode="both";S.profile.share=true;S.ui.consent=null;saveProfile();startMsgs();toast("اتربطت بالكوتش "+o.n)}render();break}
+    case"consentNo":S.ui.consent=null;try{localStorage.removeItem("kochi-coach")}catch(e){}render();break
     case"coachUnlink":stopMsgs();S.profile.myCoach=null;S.profile.coachMode="gpt";S.profile.share=false;if(S.fb&&S.user)S.fb.db.doc("shares/"+S.user.uid).delete().catch(()=>{});saveProfile();render();break;
     case"coachSave":{const u=S.ui.cs||{},n=(u.n!=null?u.n:S.profile.name||"").trim(),p=waNum(u.p);if(!n){toast("اكتب اسمك");break}if(!p){toast("رقم الواتساب مش صح");break}S.profile.asCoach=Object.assign({},S.profile.asCoach,{n:n.slice(0,40),p:p,u:S.user?S.user.uid:""});saveProfile();startClients();render();syncCoachDoc();if(!S.profile.asCoach.code)autoCode();break}
     case"coachCode":{const u=S.ui.cs||{},c=cleanCode(u.c);if(u.c&&c.length>10){toast("الكود أقصاه 10");break}if(c.length>=8&&!CODE_RE.test(c)){toast("حروف إنجليزي وأرقام بس");break}
