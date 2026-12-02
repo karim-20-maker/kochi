@@ -14,7 +14,7 @@ const todayStr=()=>ds(new Date(Date.now()-5*36e5));
 const r0=n=>Math.round(n);
 const r1=n=>Math.round(n*10)/10;
 const clone=o=>JSON.parse(JSON.stringify(o));
-const APP_V="v83";
+const APP_V="v84";
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const uid=()=>Math.random().toString(36).slice(2,9);
 const DAYN=["الأحد","الاتنين","التلات","الأربع","الخميس","الجمعة","السبت"];
@@ -1388,7 +1388,7 @@ function act(name,t){
     case"ptAdd":{const n=($("#exN").value||"").trim().slice(0,40);if(!n){toast("اكتب اسم التمرين");return}const P=S.profile;P.prog=P.prog||{};(P.prog[v]=P.prog[v]||[]).push({n,s:clamp(Math.round(Number($("#exS").value)||3),1,10),r:($("#exR").value||"8-12").trim().slice(0,10)});saveProfile();render();break}
     case"lgAdd":{const a=v.split(":"),ex=exRef(a[0],a[1]);if(!ex)break;const kg=Number($("#kg_"+a[1]).value),rp=Number($("#rp_"+a[1]).value);if(!(rp>0)||!(kg>=0)||$("#kg_"+a[1]).value===""){toast("اكتب الوزن والتكرار");return}mut(todayStr(),d=>{d.lifts=d.lifts||{};(d.lifts[ex.n]=d.lifts[ex.n]||[]).push([kg,Math.round(rp)]);if(!d.tType||d.tType==="rest"){d.tType=a[0][0]==="c"?"coach":a[0];d.trained=true}});break}
     case"lgDel":{const a=v.split(":"),ex=exRef(a[0],a[1]);if(!ex)break;mut(todayStr(),d=>{const l=(d.lifts||{})[ex.n];if(l)l.splice(+a[2],1)});break}
-    case"tab":S.tab=v;if(v==="train")S.date=todayStr();render(false);window.scrollTo(0,0);if(v==="prog")loadPhotos();break;
+    case"tab":S.tab=v;if(S.mode==="coach"){S.mode="me";try{localStorage.setItem("kochi-mode","me")}catch(e){}}if(v==="train")S.date=todayStr();render(false);window.scrollTo(0,0);if(v==="prog")loadPhotos();break;
     case"dprev":S.date=addDays(S.date,-1);render();break;
     case"dnext":S.date=addDays(S.date,1);render();break;
     case"dtoday":S.date=todayStr();render();break;
