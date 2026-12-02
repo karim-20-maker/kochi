@@ -19,7 +19,7 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const DAYN=["الأحد","الاتنين","التلات","الأربع","الخميس","الجمعة","السبت"];
 const SH=["أحد","اتنين","تلات","أربع","خميس","جمعة","سبت"];
 const MON=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
-const TT={back_chest:"ضهر وبنش",arms_shoulders:"دراعات وكتف",legs:"رجل",abs:"بطن",push:"دفع (صدر وكتف وتراي)",pull:"سحب (ضهر وباي)",upper:"علوي",lower:"سفلي",full:"جسم كامل",cardio:"كارديو",sport:"رياضة",swim:"سباحة",run:"جري",football:"كورة",handball:"كرة يد",basketball:"كرة سلة",tennis:"تنس",padel:"بادل",cycling:"دراجة",martial:"فنون قتالية",yoga:"يوغا وبيلاتس",other_sport:"رياضة تانية",rest:"راحة",chest:"صدر",back:"ضهر",shoulders:"كتف",front_delt:"كتف أمامي",side_delt:"كتف جانبي",rear_delt:"كتف خلفي",biceps:"باي",triceps:"تراي",arms:"دراعات",quads:"رجل أمامي",hams:"رجل خلفي",calves:"سمانة",chest_tri:"صدر وتراي",back_bi:"ضهر وباي"};
+const TT={coach:"تمرين الكوتش",back_chest:"ضهر وبنش",arms_shoulders:"دراعات وكتف",legs:"رجل",abs:"بطن",push:"دفع (صدر وكتف وتراي)",pull:"سحب (ضهر وباي)",upper:"علوي",lower:"سفلي",full:"جسم كامل",cardio:"كارديو",sport:"رياضة",swim:"سباحة",run:"جري",football:"كورة",handball:"كرة يد",basketball:"كرة سلة",tennis:"تنس",padel:"بادل",cycling:"دراجة",martial:"فنون قتالية",yoga:"يوغا وبيلاتس",other_sport:"رياضة تانية",rest:"راحة",chest:"صدر",back:"ضهر",shoulders:"كتف",front_delt:"كتف أمامي",side_delt:"كتف جانبي",rear_delt:"كتف خلفي",biceps:"باي",triceps:"تراي",arms:"دراعات",quads:"رجل أمامي",hams:"رجل خلفي",calves:"سمانة",chest_tri:"صدر وتراي",back_bi:"ضهر وباي"};
 const ACT=["run","swim","football","handball","basketball","tennis","padel","cycling","martial","yoga","other_sport"];
 const isAct=k=>ACT.indexOf(k)>=0;
 const MET={swim:7,run:9.5,football:8,handball:8,basketball:7,tennis:7,padel:6,cycling:7,martial:8,yoga:3,other_sport:6,cardio:7,sport:6};
@@ -188,7 +188,7 @@ function suggestTrain(date){
   return{train,type,why,cnt};
 }
 function isTrainDay(date){const d=S.days[date];if(d&&d.tType==="rest")return false;if(d&&d.trained)return true;return suggestTrain(date).train}
-function targetsFor(date){return calc(isTrainDay(date))}
+function targetsFor(date){const c=calc(isTrainDay(date));if(planReady()){const p=S.plan;return Object.assign({},c,{kcal:+p.kcal||c.kcal,protein:+p.p||c.protein,carbs:+p.c||c.carbs,fat:+p.f||c.fat})}return c}
 
 /* ---------- meat plan ---------- */
 function rot(a,i){return a.slice(i%a.length).concat(a.slice(0,i%a.length))}
@@ -263,20 +263,36 @@ function pushShare(){
   const P=S.profile,mc=P.myCoach;if(!S.user||!S.fb||!mc||!mc.u||!P.share)return;
   const days=[];for(let i=0;i<7;i++){const d=addDays(todayStr(),-i),x=S.days[d];if(!x)continue;const t=totals(x);days.push({d:d,k:r0(t.k),p:r0(t.p),c:r0(t.c),f:r0(t.f),w:x.water||0,s:x.sleep==null?null:x.sleep,st:x.steps||0,t:x.tType||"",n:(x.meals||[]).length})}
   const tg=targetsFor(todayStr());
-  S.fb.db.doc("shares/"+S.user.uid).set({coachUid:mc.u,name:shareName(),goal:P.goal,tk:tg.kcal,tp:tg.protein,wg:WG(),w:curWeight(),days:days,lastMsg:lastClientMsg(),updated:Date.now()}).catch(()=>{});
+  S.fb.db.doc("shares/"+S.user.uid).set({coachUid:mc.u,name:shareName(),pr:{sx:P.sex,h:P.height,b:P.birth,jb:P.job,gd:P.gymDays,lk:(P.likes||[]).slice(0,12),av:String(P.avoid||"").slice(0,120),nt:String(P.notes||"").slice(0,200)},goal:P.goal,tk:tg.kcal,tp:tg.protein,wg:WG(),w:curWeight(),days:days,lastMsg:lastClientMsg(),updated:Date.now()}).catch(()=>{});
 }
 function lastClientMsg(){const a=(S.msgs||[]).filter(m=>m.from==="client");const m=a[a.length-1];return m?{at:m.at,text:String(m.text).slice(0,80)}:null}
 const msgCol=id=>S.fb.db.collection("shares/"+id+"/msgs");
 function mapMsgs(q){return q.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>a.at-b.at)}
 function startMsgs(){
-  const P=S.profile,mc=P.myCoach;if(!S.fb||!S.user||!mc||!mc.u||!P.share||S.msgsOn)return;S.msgsOn=1;let first=true;
+  const P=S.profile,mc=P.myCoach;if(!S.fb||!S.user||!mc||!mc.u||!P.share||S.msgsOn)return;S.msgsOn=1;startPlan();let first=true;
   S.msgUn=msgCol(S.user.uid).orderBy("at","desc").limit(50).onSnapshot(q=>{
     const old=(S.msgs||[]).length;S.msgs=mapMsgs(q);
     if(!first&&S.msgs.length>old){const m=S.msgs[S.msgs.length-1];if(m.from==="coach"){if(!(S.tab==="coach"&&S.mode!=="coach"))S.msgNew=(S.msgNew||0)+1;toast("الكوتش "+esc(mc.n)+" بعتلك رسالة")}}
     first=false;softRender()},()=>{});
   S.unsubs.push(()=>{if(S.msgUn){S.msgUn();S.msgUn=null}});
 }
-function stopMsgs(){if(S.msgUn){S.msgUn();S.msgUn=null}S.msgsOn=0;S.msgs=[]}
+function stopMsgs(){if(S.msgUn){S.msgUn();S.msgUn=null}S.msgsOn=0;S.msgs=[];stopPlan()}
+function startPlan(){
+  const mc=S.profile.myCoach;if(!S.fb||!S.user||!mc||!mc.u||!S.profile.share||S.planOn)return;S.planOn=1;
+  S.planUn=S.fb.db.doc("shares/"+S.user.uid+"/plan/main").onSnapshot(sn=>{const was=S.plan&&S.plan.st;S.plan=sn.exists?sn.data():null;S.planLoaded=1;if(S.plan&&S.plan.st==="ready"&&was!=="ready"&&was!==undefined)toast("الكوتش جهّز لك برنامجك");softRender()},()=>{S.planLoaded=1;softRender()});
+  S.unsubs.push(()=>{stopPlan()});
+}
+function stopPlan(){if(S.planUn){S.planUn();S.planUn=null}S.planOn=0;S.plan=null;S.planLoaded=0}
+function managed(){const P=S.profile,mc=P.myCoach;return !!(S.auth==="in"&&mc&&mc.u&&P.share)}
+function planReady(){return managed()&&!!S.plan&&S.plan.st==="ready"}
+function pendingCard(){
+  const mc=S.profile.myCoach||{},w=S.plan&&S.plan.st==="work";
+  return card('<h2>'+(w?'الكوتش بيظبط برنامجك':'طلبك تحت المراجعة')+'</h2><p class="sub">'+(w?esc(mc.n||"كوتشك")+' فتح بياناتك وبيجهّز لك السعرات والأكل والتمارين. هتظهر هنا أول ما يبعتها.':'بعتنا بياناتك لكوتشك '+esc(mc.n||"")+'. هو اللي هيحدد لك السعرات والأكل والتمارين، وهتظهر هنا أول ما يجهّزها.')+'</p>'
+    +'<div class="chips"><span class="chip on">1. بياناتك اتبعتت ✓</span><span class="chip'+(w?' on':'')+'">2. الكوتش بيظبط'+(w?' ✓':'')+'</span><span class="chip">3. البرنامج جاهز</span></div>'
+    +'<div class="row"><button class="btn ghost" data-act="tab" data-v="coach">ابعت رسالة للكوتش</button></div>',"pend");
+}
+function pendingPage(title){return '<header class="top"><div class="min0"><h1>'+title+'</h1></div></header>'+pendingCard()}
+
 function bubbles(list,me){return list.length?'<div class="chat" id="thr">'+list.map(m=>'<div class="bub '+(m.from===me?'u':'a')+'">'+esc(m.text)+'<br><small style="opacity:.7">'+esc(new Date(m.at).toLocaleString(KI.locale(),{dateStyle:"short",timeStyle:"short"}))+'</small></div>').join("")+'</div>':'<p class="hint">مفيش رسايل لسه.</p>'}
 async function sendMsg(from,uid,text){
   text=(text||"").trim().slice(0,1000);if(!text||!S.fb||!S.user)return false;
@@ -344,6 +360,7 @@ function trainParts(date,day,sug){
   return {main,more,types,sugText,mins,burn,tmode,chip,rstB,trSeg,trTypes,trMins,trWarm};
 }
 function viewToday(){
+  if(managed()&&!planReady())return pendingPage(dayTitle(S.date));
   const date=S.date,day=peek(date),tot=totals(day),tg=targetsFor(date),sug=suggestTrain(date),isToday=date===todayStr();
   const res=adaptive(date,day,tot,tg);
   let h='<header class="top"><div class="min0"><h1>'+dayTitle(date)+'</h1><p class="sub">'+esc(dayKind(date))+'</p></div><div class="dnav">'
@@ -551,6 +568,7 @@ function itemsDoc(){
     +'<div class="grid2">'+ci("n","اسم المنتج","مثلا: بسكويت دايجستف")+ci("k","سعرات /100جم")+ci("p","بروتين")+ci("c","كارب")+ci("f","دهون")+ci("u","وزن الحصة (جم، اختياري)")+'</div><button class="btn" data-act="cfAdd">أضف الصنف</button><button class="btn ghost" data-act="flowClose">إغلاق</button>'}
 const ITEMS_ART='<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="108" rx="34" ry="6" fill="#000" opacity=".2"/><path d="M30 44h60l-6 58H36z" fill="#fff7e6" stroke="#d99a00" stroke-width="3" stroke-linejoin="round"/><path d="M44 44q0-22 16-22t16 22" fill="none" stroke="#d99a00" stroke-width="4" stroke-linecap="round"/><rect x="42" y="60" width="36" height="24" rx="5" fill="#fff" stroke="#e5c27a" stroke-width="2"/><path d="M48 66v12M54 66v12M58 66v12M64 66v12M70 66v12" stroke="#334155" stroke-width="2.4"/><circle cx="92" cy="30" r="9" fill="#22c55e"/><path d="M92 25v10M87 30h10" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
 function viewFood(){
+  if(managed()&&!planReady())return pendingPage('الأكل');
   const date=S.date,day=peek(date),tot=totals(day),tg=targetsFor(date);
   const sv=[],sw=[];KP.H.forEach((_,i)=>{((KA.HA[i]||[])[3]==="d"?sw:sv).push(hackSlide(i))});
   const fe=favEnts(),ncf=(S.profile.cf||[]).length;
@@ -558,7 +576,7 @@ function viewFood(){
   const SO=[["b","الفطار"],["p","قبل التمرين"],["l","الغدا"],["d","العشا"],["s","سناك"]],act=activeSlots(date);
   const chips=SO.filter(x=>act.indexOf(x[0])>=0||(day.meals||[]).some(m=>m.slot===x[0])).map(x=>{const on=(day.meals||[]).some(m=>m.slot===x[0]);
     return '<button class="schip'+(on?" on":"")+'" data-act="openSheet" data-v="'+x[0]+'" data-t="list"><span aria-hidden="true">'+SLE[x[0]][0]+'</span><b>'+x[1]+'</b><i>'+(on?"✓":"+")+'</i></button>'}).join("");
-  let h='<header class="top"><div class="min0"><h1>الأكل</h1><p class="sub">اقترح، سجّل، واطبخ دايت.</p></div></header>';
+  let h='<header class="top"><div class="min0"><h1>الأكل</h1><p class="sub">اقترح، سجّل، واطبخ دايت.</p></div></header>'+(managed()?coachMealsCard():"");
   h+='<div class="frow span"><div class="fleft">'
     +'<section class="fhero"><div class="fhch">'+KA.anime+'</div><div class="fhb"><h2>اقترحلي أكل</h2><p class="sub">ياممي واو! وجبة أو يوم كامل، بميزانيتك أو فري بادجت.</p><p class="hint num">فاضلك النهارده '+(rk>0?rk:0)+' سعر و'+(rp>0?rp:0)+' جم بروتين.</p><div class="row"><button class="btn" data-act="fsOpen" data-v="meal">وجبة واحدة</button><button class="btn" data-act="fsOpen" data-v="day">اليوم كله</button></div></div></section>'
     +'<div class="qrow"><button class="qt items" data-act="docOpen" data-v="i"><span class="qti" aria-hidden="true">'+ITEMS_ART+'</span><b>أصنافي</b><small class="num">'+ncf+'</small></button>'
@@ -601,6 +619,29 @@ const EXM={legs:["quads","hams","calves"],arms:["biceps","triceps"],back_chest:[
 function exTemplate(k){const ms=EXM[k]||[k],out=[],n=ms.length>3?1:(ms.length>1?2:4);ms.forEach(m=>{(EXL[m]||[]).slice(0,n).forEach(x=>out.push({n:x,s:3,r:"8-12"}))});return out}
 function lastLift(name,date){const ks=Object.keys(S.days).filter(d=>d<date&&S.days[d]&&S.days[d].lifts&&(S.days[d].lifts[name]||[]).length).sort();return ks.length?{d:ks[ks.length-1],s:S.days[ks[ks.length-1]].lifts[name]}:null}
 const fmtSets=s=>s.map(x=>x[0]+"×"+x[1]).join("، ");
+const MUL={chest:"صدر",back:"ضهر",shoulders:"أكتاف",biceps:"باي",triceps:"تراي",quads:"رجل أمامي",hams:"رجل خلفي",calves:"سمانة",abs:"بطن",other:"أخرى"};
+function exRef(k,i){if(k[0]==="c"){const d=((S.plan||{}).days||[])[+k.slice(1)];return d&&d.ex?d.ex[+i]:null}return ((S.profile.prog||{})[k]||[])[+i]}
+function coachProgCard(){
+  const date=todayStr(),day=peek(date),days=(S.plan&&S.plan.days)||[];
+  if(!days.length)return card('<h2>برنامج التمرين</h2><p class="hint">الكوتش لسه مضافش تمارين.</p>',"span");
+  const cur=Math.min(S.ui.cpd||0,days.length-1),lifts=day.lifts||{},list=days[cur].ex||[];
+  let b='<h2>برنامج '+esc((S.profile.myCoach||{}).n||"الكوتش")+'</h2><p class="sub">سجّل كل سيت (كجم × تكرار) وهتشوف آخر مرة جنب كل تمرين.</p>'
+    +'<div class="chips">'+days.map((d,i)=>'<button class="chip" aria-pressed="'+(i===cur)+'" data-act="cpSel" data-v="'+i+'">'+esc(d.n||("يوم "+(i+1)))+'</button>').join("")+'</div>';
+  list.forEach((ex,i)=>{
+    const done=lifts[ex.n]||[],ll=lastLift(ex.n,date),k="c"+cur;
+    b+='<div class="exr"><div class="exh"><b>'+esc(ex.n)+'</b><span class="sub num">'+(+ex.s||3)+' × '+esc(ex.r||"8-12")+(ex.w?' · '+esc(ex.w)+' كجم':'')+'</span></div>'
+      +(ex.m?'<p class="hint">'+esc(MUL[ex.m]||ex.m)+(ex.nt?' · '+esc(ex.nt):'')+'</p>':'')
+      +(ll?'<p class="hint">آخر مرة: '+esc(fmtSets(ll.s))+'</p>':'')
+      +(done.length?'<div class="chips">'+done.map((s,j)=>'<span class="chip on num">'+s[0]+' × '+s[1]+' <button class="x" data-act="lgDel" data-v="'+k+':'+i+':'+j+'" aria-label="مسح السيت">×</button></span>').join("")+'</div>':"")
+      +'<div class="exin"><input class="inp" id="kg_'+i+'" type="number" inputmode="decimal" min="0" step="0.5" placeholder="كجم" value="'+(ex.w&&!done.length?esc(ex.w):'')+'"><input class="inp" id="rp_'+i+'" type="number" inputmode="numeric" min="1" placeholder="تكرار"><button class="btn sm" data-act="lgAdd" data-v="'+k+':'+i+'">+ سيت</button></div></div>';
+  });
+  return card(b,"span");
+}
+function coachMealsCard(){
+  const p=S.plan||{},m=p.meals||{},nm={b:"الفطار",p:"قبل التمرين",l:"الغدا",d:"العشا",s:"سناك"},rows=Object.keys(nm).filter(k=>(m[k]||"").trim());
+  if(!rows.length&&!(p.note||"").trim())return "";
+  return card('<h2>أكل كوتشك</h2>'+(p.note?'<p class="sub">'+esc(p.note)+'</p>':'')+rows.map(k=>'<p><b>'+nm[k]+':</b> '+esc(m[k])+'</p>').join(""),"span");
+}
 function progCard(){
   const date=todayStr(),P=S.profile,pg=P.prog||{},day=peek(date),sug=suggestTrain(date);
   const keys=CYCLE.filter(k=>TT[k]&&k!=="cardio"&&k!=="sport"&&k!=="rest");
@@ -623,6 +664,7 @@ function progCard(){
 
 /* ---------- TRAIN ---------- */
 function viewTrain(){
+  if(managed()&&!planReady())return pendingPage('التمرين');
   const date=todayStr(),sug=suggestTrain(date),days=[6,5,4,3,2,1,0].map(i=>addDays(date,-i)),gd=S.profile.gymDays;
   const ds7=days.map(d=>S.days[d]).filter(Boolean);
   const cnt=ds7.filter(d=>d.trained).length;
@@ -631,8 +673,8 @@ function viewTrain(){
   let h='<header class="top"><div class="min0"><h1>التمرين</h1><p class="sub">بنظّم الأيام ونتابع الراحة. التمارين نفسها إنت اللي بتحددها.</p></div></header>';
   h+=card('<h2>آخر 7 أيام</h2><div class="dots">'+days.map(d=>'<div class="dot'+((S.days[d]&&S.days[d].trained)?" on":"")+'"><i></i><span>'+SH[dow(d)]+'</span></div>').join("")+'</div>'
    +'<div class="kpis"><div class="kpi"><b class="num">'+cnt+'</b><span>تمرين (هدفك '+(gd==null?3:gd)+')</span></div><div class="kpi"><b class="num">'+avg(sl,"sleep")+'</b><span>متوسط النوم</span></div><div class="kpi"><b class="num">'+(st.length?r0(st.reduce((s,x)=>s+x.steps,0)/st.length):"–")+'</b><span>متوسط الخطوات</span></div></div>');
-  {const TP=trainParts(date,peek(date),sug);h+=card('<h2>النهاردة</h2><p class="sub">'+esc(TP.sugText)+'</p>'+TP.trSeg+TP.trTypes+TP.trMins+TP.trWarm)}
-  h+=progCard();
+  {const TP=trainParts(date,peek(date),sug);h+=card('<h2>النهاردة</h2><p class="sub">'+esc(TP.sugText)+'</p>'+TP.trSeg+(managed()?'':TP.trTypes)+TP.trMins+TP.trWarm)}
+  h+=managed()?coachProgCard():progCard();
   return h;
 }
 
@@ -817,7 +859,7 @@ function viewCoach(){
 }
 function consentBanner(){
   const o=S.ui.consent;if(!o)return "";
-  return card('<h2>الكوتش '+esc(o.n)+' عايز يتابعك</h2><p class="sub">لو وافقت، هيشوف: اسمك وهدفك ووزنك، وإجماليات كل يوم لآخر 7 أيام (سعرات، بروتين، كارب، دهون، مياه، نوم، خطوات، تمرين). مش هيشوف تفاصيل وجباتك ولا صورك. تقدر تفصله في أي وقت من التقدم، وبمجرد الفصل بيفقد الوصول.</p><div class="row"><button class="btn" data-act="consentYes">موافق</button><button class="btn ghost" data-act="consentNo">لأ</button></div>');
+  return card('<h2>الكوتش '+esc(o.n)+' عايز يتابعك</h2><p class="sub">لو وافقت، هيشوف: اسمك وهدفك ووزنك وطولك وسنّك وشغلك وأيام جيمك وأكلك المفضل، وإجماليات كل يوم لآخر 7 أيام (سعرات، بروتين، كارب، دهون، مياه، نوم، خطوات، تمرين). هو اللي هيحدد لك السعرات والأكل والتمارين، ومش هتظهر لك لحد ما يجهّزها. مش هيشوف تفاصيل وجباتك ولا صورك. تقدر تفصله في أي وقت من التقدم، وبمجرد الفصل بيفقد الوصول.</p><div class="row"><button class="btn" data-act="consentYes">موافق</button><button class="btn ghost" data-act="consentNo">لأ</button></div>');
 }
 const ICON_MOON='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.7 6.7 0 0 0 9.8 9.8z"/></svg>';
 const ICON_SUN='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
@@ -844,7 +886,58 @@ function startClients(){
     if(msgNames.length)toast(msgNames.join("، ")+" بعتلك رسالة");else if(names.length)toast(names.join("، ")+" بعتلك تحديث");
     softRender()},()=>{S.clientsErr=1;render()}));
 }
+
+/* ---------- coach: plan editor ---------- */
+const GT={cut:"تنشيف",bulk:"تضخيم",keep:"تثبيت"};
+function peSet(path,val){let o=S.pe.d;const a=path.split(".");for(let i=0;i<a.length-1;i++){o=o[a[i]];if(o==null)return}o[a[a.length-1]]=val}
+function peClient(){return (S.clients||[]).find(c=>c.id===(S.pe||{}).id)||{}}
+function peOpen(id){
+  S.pe={id:id,d:null};render();
+  const ref=S.fb.db.doc("shares/"+id+"/plan/main");
+  ref.get().then(sn=>{
+    const c=peClient(),ex=sn.exists?sn.data():null;
+    S.pe.d=Object.assign({st:"work",kcal:"",p:"",c:"",f:"",note:"",meals:{},days:[]},ex||{});
+    S.pe.d.meals=Object.assign({},S.pe.d.meals||{});S.pe.d.days=JSON.parse(JSON.stringify(S.pe.d.days||[]));
+    if(!ex)ref.set({st:"work",upd:Date.now(),cn:(S.profile.asCoach||{}).n||""}).catch(()=>{});
+    render()}).catch(()=>{S.pe=null;toast("مقدرتش أفتح البرنامج. اتأكد إن الـ rules اتنشرت");render()});
+}
+function peAuto(){const c=peClient(),pr=c.pr||{};const r=calc(true,{sex:pr.sx||"m",height:pr.h||170,birth:pr.b||"1995-01",goal:c.goal||"cut",job:pr.jb||"desk"},c.w||70);Object.assign(S.pe.d,{kcal:r.kcal,p:r.protein,c:r.carbs,f:r.fat});render()}
+function peSave(st){
+  const d=S.pe.d,c=peClient();
+  const out={st:st,kcal:Math.round(+d.kcal)||0,p:Math.round(+d.p)||0,c:Math.round(+d.c)||0,f:Math.round(+d.f)||0,note:String(d.note||"").slice(0,400),meals:{},days:[],upd:Date.now(),cn:(S.profile.asCoach||{}).n||""};
+  ["b","p","l","d","s"].forEach(k=>{const v=String((d.meals||{})[k]||"").trim().slice(0,400);if(v)out.meals[k]=v});
+  (d.days||[]).slice(0,7).forEach((x,i)=>{const ex=(x.ex||[]).filter(e=>String(e.n||"").trim()).slice(0,20).map(e=>({n:String(e.n).trim().slice(0,40),m:e.m||"other",s:clamp(Math.round(+e.s)||3,1,10),r:String(e.r||"8-12").slice(0,10),w:String(e.w||"").slice(0,8),nt:String(e.nt||"").slice(0,80)}));out.days.push({n:String(x.n||"يوم "+(i+1)).slice(0,30),ex})});
+  if(st==="ready"&&!out.kcal){toast("حط السعرات الأول (أو دوس اقتراح تلقائي)");return}
+  S.fb.db.doc("shares/"+S.pe.id+"/plan/main").set(out).then(()=>{toast(st==="ready"?"البرنامج اتبعت لـ "+(c.name||"المتدرب"):"اتحفظت كمسودة");if(st==="ready")S.pe=null;render()}).catch(()=>toast("مقدرتش أحفظ. اتأكد إن الـ rules اتنشرت"));
+}
+function viewPlanEdit(){
+  const c=peClient(),pr=c.pr||{},d=S.pe.d;
+  let h='<header class="top"><div class="min0"><h1>برنامج '+esc(c.name||"المتدرب")+'</h1><p class="sub">اللي هتحطه بيظهر للمتدرب أول ما تدوس «ابعت للمتدرب».</p></div><button class="chip" data-act="peClose">رجوع</button></header>';
+  h+=card('<h2>بيانات المتدرب</h2><div class="grid2"><div>الهدف: <b>'+esc(GT[c.goal]||c.goal||"-")+'</b></div><div>السن: <b>'+(pr.b?ageFrom(pr.b):"-")+'</b></div><div>الطول: <b>'+esc(pr.h||"-")+'</b></div><div>الوزن: <b>'+esc(c.w||"-")+'</b></div><div>النوع: <b>'+(pr.sx==="f"?"أنثى":"ذكر")+'</b></div><div>أيام الجيم: <b>'+esc(pr.gd==null?"-":pr.gd)+'</b></div></div>'
+    +(pr.lk&&pr.lk.length?'<p class="hint">بيحب: '+esc(pr.lk.join("، "))+'</p>':'')+(pr.av?'<p class="hint">مبيحبش/ممنوع: '+esc(pr.av)+'</p>':'')+(pr.nt?'<p class="hint">ملاحظاته: '+esc(pr.nt)+'</p>':''));
+  if(!d)return h+card('<p class="sub">بحمّل...</p>');
+  const num=(k,l)=>'<label class="lb">'+l+'<input class="inp" type="number" inputmode="numeric" data-pe="'+k+'" value="'+esc(d[k])+'"></label>';
+  h+=card('<h2>السعرات والماكروز</h2><div class="grid2">'+num("kcal","سعرات")+num("p","بروتين جم")+num("c","كارب جم")+num("f","دهون جم")+'</div><div class="row"><button class="btn ghost sm" data-act="peAuto">اقتراح تلقائي من بياناته</button></div>');
+  const nm=[["b","الفطار"],["p","قبل التمرين"],["l","الغدا"],["d","العشا"],["s","سناك"]];
+  h+=card('<h2>الأكل المقترح</h2>'+nm.map(x=>'<label class="lb">'+x[1]+'<textarea class="inp" rows="2" data-pe="meals.'+x[0]+'" placeholder="مثلا: 3 بيضة + ركاية عيش بلدي + خيار">'+esc((d.meals||{})[x[0]]||"")+'</textarea></label>').join("")
+    +'<label class="lb">ملاحظة عامة للمتدرب<textarea class="inp" rows="2" data-pe="note" placeholder="مياه 3 لتر، نوم 7 ساعات...">'+esc(d.note||"")+'</textarea></label>');
+  const mo=k=>Object.keys(MUL).map(m=>'<option value="'+m+'"'+(m===k?' selected':'')+'>'+MUL[m]+'</option>').join("");
+  let dv='<h2>أيام التمرين</h2>';
+  (d.days||[]).forEach((x,i)=>{
+    dv+='<div class="pday"><div class="exh"><input class="inp" data-pe="days.'+i+'.n" value="'+esc(x.n||"")+'" placeholder="اسم اليوم مثلا: صدر وتراي"><button class="x" data-act="peDelDay" data-v="'+i+'" aria-label="شيل اليوم">×</button></div>';
+    (x.ex||[]).forEach((e,j)=>{dv+='<div class="pex"><div class="exh"><select class="inp" data-pe="days.'+i+'.ex.'+j+'.m" aria-label="العضلة">'+mo(e.m)+'</select><button class="x" data-act="peDelEx" data-v="'+i+':'+j+'" aria-label="شيل التمرين">×</button></div>'
+      +'<input class="inp" data-pe="days.'+i+'.ex.'+j+'.n" value="'+esc(e.n||"")+'" placeholder="اسم التمرين">'
+      +'<div class="exin"><input class="inp" type="number" inputmode="numeric" data-pe="days.'+i+'.ex.'+j+'.s" value="'+esc(e.s==null?3:e.s)+'" placeholder="سيتات" aria-label="سيتات"><input class="inp" data-pe="days.'+i+'.ex.'+j+'.r" value="'+esc(e.r||"8-12")+'" placeholder="تكرار" aria-label="تكرار"><input class="inp" type="number" inputmode="decimal" data-pe="days.'+i+'.ex.'+j+'.w" value="'+esc(e.w||"")+'" placeholder="وزن كجم" aria-label="الوزن"></div>'
+      +'<input class="inp" data-pe="days.'+i+'.ex.'+j+'.nt" value="'+esc(e.nt||"")+'" placeholder="ملاحظة (اختياري)"></div>'});
+    dv+='<div class="exin"><button class="btn ghost sm" data-act="peAddEx" data-v="'+i+'">+ تمرين</button><select class="inp" id="peTm_'+i+'" aria-label="عضلة القالب">'+mo("chest")+'</select><button class="btn ghost sm" data-act="peTpl" data-v="'+i+'">قالب</button></div></div>';
+  });
+  dv+='<div class="row"><button class="btn ghost" data-act="peAddDay">+ ضيف يوم تمرين</button></div>';
+  h+=card(dv);
+  h+='<div class="row"><button class="btn ghost" data-act="peSave" data-v="work">احفظ مسودة (المتدرب هيشوف: الكوتش بيظبط)</button><button class="btn" data-act="peSave" data-v="ready">ابعت للمتدرب</button></div>';
+  return h;
+}
 function viewClients(){
+  if(S.pe)return viewPlanEdit();
   const ac=S.profile.asCoach;let h='<header class="top"><div class="min0"><h1>عملائي</h1><p class="sub">المشتركين اللي سجّلوا بالكود بتاعك وتحديثاتهم.</p></div></header>';
   if(!S.fb||!S.user)return h+card('<p class="sub">لوحة العملاء محتاجة حساب مسجّل (مش الوضع التجريبي).</p>');
   if(S.clientsErr)h+=card('<p class="msg">مقدرتش أحمّل العملاء. اتأكد إن الـ rules الجديدة اتنشرت في Firebase.</p>');
@@ -859,7 +952,7 @@ function viewClients(){
       +'<p class="sub">'+esc((GOALS[c.goal]||GOALS.cut).t)+' | الوزن '+esc(c.w||"-")+' كجم</p>'
       +(t?'<div class="grid2"><div>سعرات: <b>'+t.k+'</b> / '+c.tk+'</div><div>بروتين: <b>'+t.p+'</b> / '+c.tp+'</div><div>مياه: <b>'+t.w+'</b> / '+c.wg+'</div><div>نوم: <b>'+(t.s==null?"-":t.s)+'</b> | خطوات '+t.st+'</div><div>تمرين: <b>'+(t.t?(TT[t.t]||t.t):"لسه")+'</b></div></div>':'<p class="hint">'+(n?'مسجلش حاجة النهاردة لسه.':'مفيش أي تسجيل لحد دلوقتي. هيظهر هنا أول ما يسجل أول يوم.')+'</p>')
       +'<p class="hint">متوسط آخر '+n+' أيام مسجلة: '+avgK+' سعر | '+avgP+' جم بروتين. آخر تحديث: '+esc(new Date(c.updated||0).toLocaleString(KI.locale(),{dateStyle:"short",timeStyle:"short"}))+'</p>'
-      +(unread?'<p class="msg">رسالة جديدة: '+esc(c.lastMsg.text)+'</p>':'')+'<div class="row"><button class="btn ghost sm" data-act="cOpen" data-v="'+esc(c.id)+'">'+(open?"إخفاء الأيام":"تفاصيل 7 أيام")+'</button><button class="btn sm" data-act="thOpen" data-v="'+esc(c.id)+'">'+(S.thId===c.id?"إخفاء الرسايل":"رسايل")+(unread?" (جديد)":"")+'</button></div>'+(S.thId===c.id?'<div>'+bubbles(S.thMsgs||[],"coach")+'<textarea class="inp" id="thIn" data-in="thd" placeholder="اكتب رد للعميل">'+esc(S.ui.thDraft||"")+'</textarea><div class="row"><button class="btn sm" data-act="thSend" data-v="'+esc(c.id)+'">ابعت</button></div></div>':"")
+      +(unread?'<p class="msg">رسالة جديدة: '+esc(c.lastMsg.text)+'</p>':'')+'<div class="row"><button class="btn sm" data-act="peOpen" data-v="'+esc(c.id)+'">جهّز البرنامج</button><button class="btn ghost sm" data-act="cOpen" data-v="'+esc(c.id)+'">'+(open?"إخفاء الأيام":"تفاصيل 7 أيام")+'</button><button class="btn sm" data-act="thOpen" data-v="'+esc(c.id)+'">'+(S.thId===c.id?"إخفاء الرسايل":"رسايل")+(unread?" (جديد)":"")+'</button></div>'+(S.thId===c.id?'<div>'+bubbles(S.thMsgs||[],"coach")+'<textarea class="inp" id="thIn" data-in="thd" placeholder="اكتب رد للعميل">'+esc(S.ui.thDraft||"")+'</textarea><div class="row"><button class="btn sm" data-act="thSend" data-v="'+esc(c.id)+'">ابعت</button></div></div>':"")
       +(open?'<div class="scroll"><table class="tbl"><thead><tr><th>اليوم</th><th>سعرات</th><th>بروتين</th><th>مياه</th><th>نوم</th><th>تمرين</th></tr></thead><tbody>'+ds.map(x=>'<tr><td>'+esc(x.d.slice(5))+'</td><td>'+x.k+'</td><td>'+x.p+'</td><td>'+x.w+'</td><td>'+(x.s==null?"-":x.s)+'</td><td>'+(x.t?esc(TT[x.t]||x.t):"-")+'</td></tr>').join("")+'</tbody></table></div>':""));
   });
   h+=card('<h2>كود الدعوة</h2>'+coachBox(ac));
@@ -1241,6 +1334,7 @@ function RM(){
 function remSave(){try{localStorage.setItem("kochi-rem",JSON.stringify(S.rm))}catch(e){}}
 const BOOT=Date.now();
 function checkReminders(){
+  if(managed()&&!planReady())return;
   if(document.hidden||Date.now()-BOOT<4*6e4)return;
   if((S.mode==="coach"&&S.profile.asCoach)||S.loading||S.auth==='out'||S.auth==='wait'||!S.profile.onboarded||S.ob||S.profile.rem===0||S.rmOpen||S.sheet||S.viewer||S.flow||(S.profile.sl&&S.profile.sl.asleep))return;
   const date=todayStr(),day=peek(date);if(day.closed)return;
@@ -1272,12 +1366,22 @@ function remDone(s){if(S.rmOpen){S.rmOpen.due=S.rmOpen.due.filter(x=>x!==s);if(!
 function act(name,t){
   const v=t.dataset.v;
   switch(name){
+    case"peOpen":peOpen(v);break;
+    case"peClose":S.pe=null;render();break;
+    case"peAuto":peAuto();break;
+    case"peAddDay":S.pe.d.days.push({n:"يوم "+(S.pe.d.days.length+1),ex:[]});render();break;
+    case"peDelDay":S.pe.d.days.splice(+v,1);render();break;
+    case"peAddEx":S.pe.d.days[+v].ex.push({n:"",m:"chest",s:3,r:"8-12",w:""});render();break;
+    case"peDelEx":{const a=v.split(":");S.pe.d.days[+a[0]].ex.splice(+a[1],1);render();break}
+    case"peTpl":{const m=($("#peTm_"+v)||{}).value||"chest";(EXL[m]||[]).slice(0,3).forEach(n=>S.pe.d.days[+v].ex.push({n:n,m:m,s:3,r:"8-12",w:""}));render();break}
+    case"peSave":peSave(v);break;
+    case"cpSel":S.ui.cpd=+v;render();break;
     case"ptSel":S.ui.pt=v;render();break;
     case"ptGen":{const P=S.profile;P.prog=P.prog||{};P.prog[v]=exTemplate(v);saveProfile();render();break}
     case"ptDel":{const a=v.split(":"),P=S.profile;((P.prog||{})[a[0]]||[]).splice(+a[1],1);saveProfile();render();break}
     case"ptAdd":{const n=($("#exN").value||"").trim().slice(0,40);if(!n){toast("اكتب اسم التمرين");return}const P=S.profile;P.prog=P.prog||{};(P.prog[v]=P.prog[v]||[]).push({n,s:clamp(Math.round(Number($("#exS").value)||3),1,10),r:($("#exR").value||"8-12").trim().slice(0,10)});saveProfile();render();break}
-    case"lgAdd":{const a=v.split(":"),ex=((S.profile.prog||{})[a[0]]||[])[+a[1]];if(!ex)break;const kg=Number($("#kg_"+a[1]).value),rp=Number($("#rp_"+a[1]).value);if(!(rp>0)||!(kg>=0)||$("#kg_"+a[1]).value===""){toast("اكتب الوزن والتكرار");return}mut(todayStr(),d=>{d.lifts=d.lifts||{};(d.lifts[ex.n]=d.lifts[ex.n]||[]).push([kg,Math.round(rp)]);if(!d.tType||d.tType==="rest"){d.tType=a[0];d.trained=true}});break}
-    case"lgDel":{const a=v.split(":"),ex=((S.profile.prog||{})[a[0]]||[])[+a[1]];if(!ex)break;mut(todayStr(),d=>{const l=(d.lifts||{})[ex.n];if(l)l.splice(+a[2],1)});break}
+    case"lgAdd":{const a=v.split(":"),ex=exRef(a[0],a[1]);if(!ex)break;const kg=Number($("#kg_"+a[1]).value),rp=Number($("#rp_"+a[1]).value);if(!(rp>0)||!(kg>=0)||$("#kg_"+a[1]).value===""){toast("اكتب الوزن والتكرار");return}mut(todayStr(),d=>{d.lifts=d.lifts||{};(d.lifts[ex.n]=d.lifts[ex.n]||[]).push([kg,Math.round(rp)]);if(!d.tType||d.tType==="rest"){d.tType=a[0][0]==="c"?"coach":a[0];d.trained=true}});break}
+    case"lgDel":{const a=v.split(":"),ex=exRef(a[0],a[1]);if(!ex)break;mut(todayStr(),d=>{const l=(d.lifts||{})[ex.n];if(l)l.splice(+a[2],1)});break}
     case"tab":S.tab=v;if(v==="train")S.date=todayStr();render(false);window.scrollTo(0,0);if(v==="prog")loadPhotos();break;
     case"dprev":S.date=addDays(S.date,-1);render();break;
     case"dnext":S.date=addDays(S.date,1);render();break;
@@ -1669,6 +1773,8 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.in==="au"){e.preventDefault();auGo()}});
 document.addEventListener("input",e=>{const t=e.target;if(t.dataset&&t.dataset.in)onInput(t,false)});
+document.addEventListener("input",e=>{const t=e.target;if(t&&t.dataset&&t.dataset.pe&&S.pe&&S.pe.d)peSet(t.dataset.pe,t.value)});
+document.addEventListener("change",e=>{const t=e.target;if(t&&t.dataset&&t.dataset.pe&&S.pe&&S.pe.d)peSet(t.dataset.pe,t.value)});
 document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.in)onInput(t,true)});
 document.addEventListener("focusout",()=>{setTimeout(()=>{if(S.pending&&!inField())render()},80)});
 document.addEventListener("toggle",e=>{const t=e.target;if(t&&t.dataset&&t.dataset.d)S.open[t.dataset.d]=t.open},true);
