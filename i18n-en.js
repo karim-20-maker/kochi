@@ -158,4 +158,9 @@ window.KOCHI_EN=[["↺ ريسيت Reset","↺ Reset"],["الأحد","Sunday"],["
 ["كجم × ","kg × "],
 ["يوم ","Day "],
 ["يوم","Day"],
-["نفّذ برنامجه","Followed program"]];
+["نفّذ برنامجه","Followed program"],
+["داتا تجريبية","Demo data"],
+["بتملّا آخر 90 يوم بأكل ومياه ونوم وخطوات وتمارين ووزن، للتجربة والعرض بس. مش بتمسح حاجة سجّلتها.","Fills the last 90 days with meals, water, sleep, steps, workouts and weight, for testing and demos only. It never overwrites what you logged."],
+["أكّد: املا الداتا","Confirm: fill data"],
+["املا داتا تجريبية","Fill demo data"],
+["اتملت الداتا التجريبية","Demo data added"]];

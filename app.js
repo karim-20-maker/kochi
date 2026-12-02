@@ -14,7 +14,7 @@ const todayStr=()=>ds(new Date(Date.now()-5*36e5));
 const r0=n=>Math.round(n);
 const r1=n=>Math.round(n*10)/10;
 const clone=o=>JSON.parse(JSON.stringify(o));
-const APP_V="v88";
+const APP_V="v89";
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const uid=()=>Math.random().toString(36).slice(2,9);
 const DAYN=["الأحد","الاتنين","التلات","الأربع","الخميس","الجمعة","السبت"];
@@ -801,6 +801,7 @@ function viewSettings(){
   h+=card('<h2>حسابي</h2>'+(S.user?'<p class="sub">'+esc(S.user.email||"حساب جوجل")+'</p>':'<p class="sub">وضع تجريبي: بياناتك محفوظة على الجهاز ده بس.</p>')
     +'<div class="row"><button class="btn ghost sm" data-act="exportData">تصدير بياناتي (ملف)</button></div>'
     +(S.ui.wipe?'<p class="msg">ده هيمسح كل أكلك وصورك وبياناتك نهائيا. متأكد؟</p><div class="row"><button class="btn danger sm" data-act="wipeOk">اه امسح كل حاجة</button><button class="btn ghost sm" data-act="wipeNo">لأ</button></div>':'<button class="btn ghost sm" data-act="wipe">مسح كل بياناتي</button>'));
+  h+=card('<h2>داتا تجريبية</h2><p class="sub">بتملّا آخر 90 يوم بأكل ومياه ونوم وخطوات وتمارين ووزن، للتجربة والعرض بس. مش بتمسح حاجة سجّلتها.</p><div class="row">'+(S.ui.demo?'<button class="btn" data-act="demoLoad">أكّد: املا الداتا</button><button class="btn ghost" data-act="demoCancel">إلغاء</button>':'<button class="btn ghost" data-act="demoAsk">املا داتا تجريبية</button>')+'</div>');
   h+=card('<h2>تحديث التطبيق</h2><p class="sub">النسخة: <b class="num">'+APP_V+'</b>.</p><p class="hint num" dir="ltr">auth:'+S.auth+' · coach:'+(S.profile.myCoach?(S.profile.myCoach.code||'-'):'none')+' · uid:'+(S.profile.myCoach&&S.profile.myCoach.u?'yes':'no')+' · share:'+(S.profile.share?'yes':'no')+' · plan:'+(S.plan?S.plan.st:'none')+'</p><p class="sub"> لو حاسس إن التطبيق مش بيتحدّث، دوس هنا.</p><div class="row"><button class="btn ghost" data-act="forceUpdate">حدّث التطبيق دلوقتي</button></div>');
   h+='<p class="hint">كل الأرقام والنصايح في التطبيق عامة وتقريبية، ومش بديل لدكتور أو أخصائي تغذية.</p>';
   return h;
@@ -1215,6 +1216,16 @@ function paintRecent(){
   S.sheet.recent=l;
   el.innerHTML=l.length?l.map((m,i)=>'<button class="frow" data-act="recentAdd" data-v="'+i+'"><span>'+esc(m.name)+'</span><small>'+r0(m.k)+' سعر · '+r0(m.p)+' بروتين</small></button>').join(""):'<p class="sub">لسه مفيش أكل متسجل. ابدأ من القايمة.</p>';
 }
+function loadDemo(){
+  const M={b:[["شوفان بالبانانا واللبن",420,22,60,10],["3 بيض + عيش بلدي",380,24,30,18],["زبادي يوناني + موز",300,23,40,4]],l:[["فراخ مشوية + رز + سلطة",650,48,70,16],["كفتة + أرز + خضار",720,42,65,30],["سمك مشوي + بطاطس",600,45,50,20]],d:[["تونة + عيش + خيار",350,32,30,8],["جبنة قريش + طماطم",250,26,12,9]],s:[["لوز + تفاحة",230,6,28,12],["بروتين شيك",160,25,5,3]]};
+  const SL={b:"breakfast",l:"lunch",d:"dinner",s:"snack"},pick=a=>a[Math.floor(Math.random()*a.length)],T=["strength",null,"cardio",null,"strength",null,"hiit"],w0=curWeight(),dir=S.profile.goal==="bulk"?1:S.profile.goal==="cut"?-1:0;
+  for(let i=89;i>=0;i--){const dt=addDays(todayStr(),-i);if(S.days[dt]&&(S.days[dt].meals||[]).length)continue;
+    const d=getDay(dt);Object.keys(M).forEach(s=>{const m=pick(M[s]);d.meals.push({id:uid(),slot:SL[s],name:m[0],q:"1 وجبة",k:m[1],p:m[2],c:m[3],f:m[4]})});
+    d.water=5+Math.floor(Math.random()*6);d.sleep=Math.round((5.5+Math.random()*3)*10)/10;d.steps=4000+Math.floor(Math.random()*7000);
+    const tt=T[i%7];if(tt){d.tType=tt;d.trained=true;d.mins=[45,60,75][i%3]}
+    saveDay(dt);
+    if(i%3===0&&!(S.body[dt]&&S.body[dt].w)){S.body[dt]={d:dt,w:Math.round((w0+dir*i*0.04*-1+ (dir?0:0))*10)/10};saveBody(dt)}}
+}
 function addMeal(date,slot,m){mutQuiet(date,d=>{d.meals.push(Object.assign({id:uid(),slot},m))});render();toast(remToast(date))}
 
 /* ---------- say your day (free speech or text -> structured log; the words are never stored) ---------- */
@@ -1381,6 +1392,9 @@ function remDone(s){if(S.rmOpen){S.rmOpen.due=S.rmOpen.due.filter(x=>x!==s);if(!
 function act(name,t){
   const v=t.dataset.v;
   switch(name){
+    case"demoAsk":S.ui.demo=1;render();break;
+    case"demoCancel":S.ui.demo=0;render();break;
+    case"demoLoad":S.ui.demo=0;loadDemo();render();toast("اتملت الداتا التجريبية");break;
     case"forceUpdate":{toast("بحدّث...");(async()=>{try{const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister()}catch(e){}try{const ks=await caches.keys();for(const k of ks)await caches.delete(k)}catch(e){}lsSave();location.replace(location.pathname+"?v="+Date.now())})();break}
     case"peOpen":peOpen(v);break;
     case"peClose":S.pe=null;render();break;
