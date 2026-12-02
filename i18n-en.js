@@ -146,4 +146,15 @@ window.KOCHI_EN=[["↺ ريسيت Reset","↺ Reset"],["الأحد","Sunday"],["
 ["النسخة: ","Version: "],
 [". لو حاسس إن التطبيق مش بيتحدّث، دوس هنا.",". If the app doesn't seem to update, tap here."],
 ["حدّث التطبيق دلوقتي","Update the app now"],
-["بحدّث...","Updating..."]];
+["بحدّث...","Updating..."],
+["رقّم الأيام بالترتيب (يوم 1، يوم 2...) وحط يوم الراحة في مكانه. المتدرب بيمشي عليهم بالترتيب.","Number the days in order (Day 1, Day 2...) and put the rest day where it belongs. The trainee follows them in order."],
+[". سجّل كل سيت (كجم × تكرار) وهتشوف آخر مرة جنب كل تمرين.",". Log each set (kg × reps) and you'll see last time next to each exercise."],
+["راحة. ارتاح وكُل كويس وشرب مياه."," is a rest day. Rest, eat well and drink water."],
+["يوم راحة. هيظهر للمتدرب كراحة.","Rest day. It will show as rest to the trainee."],
+["عنوان اليوم (مثلا: صدر وتراي)","Day title (e.g. Chest & triceps)"],
+["اليوم المقترح النهارده: ","Suggested today: "],
+["+ ضيف يوم راحة","+ Add rest day"],
+[" سيت × "," sets × "],
+["كجم × ","kg × "],
+["يوم ","Day "],
+["يوم","Day"]];

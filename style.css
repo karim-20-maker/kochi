@@ -467,3 +467,9 @@ html[data-theme="dark"] .slc{background:var(--surface)}
 .pex{background:var(--surface2,rgba(0,0,0,.04));border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px}
 .pday .exh .inp{flex:1}
 select.inp{min-width:0}
+
+.sets{display:flex;flex-wrap:wrap;gap:8px}
+.set{display:inline-flex;align-items:center;gap:8px;background:var(--accent-soft);border:1px solid var(--accent);border-radius:99px;padding:4px 6px 4px 12px;font-weight:700}
+.set .x{width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.12);color:inherit;font-size:12px;line-height:1;cursor:pointer;padding:0}
+.dn{white-space:nowrap}.rchk{display:flex;align-items:center;gap:4px;white-space:nowrap;font-size:14px}.rchk input{width:18px;height:18px}
+.pday .exh{flex-wrap:wrap}.pday .exh .inp{min-width:120px}

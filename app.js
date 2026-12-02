@@ -14,7 +14,7 @@ const todayStr=()=>ds(new Date(Date.now()-5*36e5));
 const r0=n=>Math.round(n);
 const r1=n=>Math.round(n*10)/10;
 const clone=o=>JSON.parse(JSON.stringify(o));
-const APP_V="v85";
+const APP_V="v86";
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const uid=()=>Math.random().toString(36).slice(2,9);
 const DAYN=["الأحد","الاتنين","التلات","الأربع","الخميس","الجمعة","السبت"];
@@ -624,18 +624,26 @@ function lastLift(name,date){const ks=Object.keys(S.days).filter(d=>d<date&&S.da
 const fmtSets=s=>s.map(x=>x[0]+"×"+x[1]).join("، ");
 const MUL={chest:"صدر",back:"ضهر",shoulders:"أكتاف",biceps:"باي",triceps:"تراي",quads:"رجل أمامي",hams:"رجل خلفي",calves:"سمانة",abs:"بطن",other:"أخرى"};
 function exRef(k,i){if(k[0]==="c"){const d=((S.plan||{}).days||[])[+k.slice(1)];return d&&d.ex?d.ex[+i]:null}return ((S.profile.prog||{})[k]||[])[+i]}
+function nextCoachDay(days){
+  const ks=Object.keys(S.days).filter(k=>S.days[k]&&S.days[k].cd!=null).sort();
+  let i=ks.length?(+S.days[ks[ks.length-1]].cd+1)%days.length:0;
+  for(let n=0;n<days.length&&days[i]&&days[i].rest;n++)i=(i+1)%days.length;
+  return i;
+}
 function coachProgCard(){
   const date=todayStr(),day=peek(date),days=(S.plan&&S.plan.days)||[];
   if(!days.length)return card('<h2>برنامج التمرين</h2><p class="hint">الكوتش لسه مضافش تمارين.</p>',"span");
-  const cur=Math.min(S.ui.cpd||0,days.length-1),lifts=day.lifts||{},list=days[cur].ex||[];
-  let b='<h2>برنامج '+esc((S.profile.myCoach||{}).n||"الكوتش")+'</h2><p class="sub">سجّل كل سيت (كجم × تكرار) وهتشوف آخر مرة جنب كل تمرين.</p>'
-    +'<div class="chips">'+days.map((d,i)=>'<button class="chip" aria-pressed="'+(i===cur)+'" data-act="cpSel" data-v="'+i+'">'+esc(d.n||("يوم "+(i+1)))+'</button>').join("")+'</div>';
+  const cur=(S.ui.cpd!=null&&S.ui.cpd<days.length)?S.ui.cpd:(day.cd!=null&&day.cd<days.length?+day.cd:nextCoachDay(days)),lifts=day.lifts||{},dd=days[cur],list=dd.ex||[];
+  let b='<h2>برنامج '+esc((S.profile.myCoach||{}).n||"الكوتش")+'</h2><p class="sub">اليوم المقترح النهارده: <b>يوم '+(cur+1)+'</b>. سجّل كل سيت (كجم × تكرار) وهتشوف آخر مرة جنب كل تمرين.</p>'
+    +'<div class="chips">'+days.map((d,i)=>'<button class="chip" aria-pressed="'+(i===cur)+'" data-act="cpSel" data-v="'+i+'">يوم '+(i+1)+(d.rest?' · راحة':(d.n?' · '+esc(d.n):''))+'</button>').join("")+'</div>';
+  if(dd.rest)return card(b+'<p class="hint">يوم '+(cur+1)+' راحة. ارتاح وكُل كويس وشرب مياه.</p>',"span");
+  if(dd.n)b+='<p class="hint"><b>'+esc(dd.n)+'</b></p>';
   list.forEach((ex,i)=>{
     const done=lifts[ex.n]||[],ll=lastLift(ex.n,date),k="c"+cur;
-    b+='<div class="exr"><div class="exh"><b>'+esc(ex.n)+'</b><span class="sub num">'+(+ex.s||3)+' × '+esc(ex.r||"8-12")+(ex.w?' · '+esc(ex.w)+' كجم':'')+'</span></div>'
+    b+='<div class="exr"><div class="exh"><b>'+esc(ex.n)+'</b><span class="sub num">'+(+ex.s||3)+' سيت × '+esc(ex.r||"8-12")+(ex.w?' · '+esc(ex.w)+' كجم':'')+'</span></div>'
       +(ex.m?'<p class="hint">'+esc(MUL[ex.m]||ex.m)+(ex.nt?' · '+esc(ex.nt):'')+'</p>':'')
       +(ll?'<p class="hint">آخر مرة: '+esc(fmtSets(ll.s))+'</p>':'')
-      +(done.length?'<div class="chips">'+done.map((s,j)=>'<span class="chip on num">'+s[0]+' × '+s[1]+' <button class="x" data-act="lgDel" data-v="'+k+':'+i+':'+j+'" aria-label="مسح السيت">×</button></span>').join("")+'</div>':"")
+      +(done.length?'<div class="sets">'+done.map((s,j)=>'<span class="set"><span class="num" dir="ltr">'+s[0]+' كجم × '+s[1]+'</span><button class="x" data-act="lgDel" data-v="'+k+':'+i+':'+j+'" aria-label="مسح السيت">✕</button></span>').join("")+'</div>':"")
       +'<div class="exin"><input class="inp" id="kg_'+i+'" type="number" inputmode="decimal" min="0" step="0.5" placeholder="كجم" value="'+(ex.w&&!done.length?esc(ex.w):'')+'"><input class="inp" id="rp_'+i+'" type="number" inputmode="numeric" min="1" placeholder="تكرار"><button class="btn sm" data-act="lgAdd" data-v="'+k+':'+i+'">+ سيت</button></div></div>';
   });
   return card(b,"span");
@@ -658,7 +666,7 @@ function progCard(){
     const done=lifts[ex.n]||[],ll=lastLift(ex.n,date);
     b+='<div class="exr"><div class="exh"><b>'+esc(ex.n)+'</b><span class="sub num">'+ex.s+' × '+esc(ex.r)+'</span><button class="x" data-act="ptDel" data-v="'+cur+':'+i+'" aria-label="شيل '+esc(ex.n)+'">×</button></div>'
       +(ll?'<p class="hint">آخر مرة: '+esc(fmtSets(ll.s))+'</p>':'')
-      +(done.length?'<div class="chips">'+done.map((s,j)=>'<span class="chip on num">'+s[0]+' × '+s[1]+' <button class="x" data-act="lgDel" data-v="'+cur+':'+i+':'+j+'" aria-label="مسح السيت">×</button></span>').join("")+'</div>':"")
+      +(done.length?'<div class="sets">'+done.map((s,j)=>'<span class="set"><span class="num" dir="ltr">'+s[0]+' كجم × '+s[1]+'</span><button class="x" data-act="lgDel" data-v="'+cur+':'+i+':'+j+'" aria-label="مسح السيت">✕</button></span>').join("")+'</div>':"")
       +'<div class="exin"><input class="inp" id="kg_'+i+'" type="number" inputmode="decimal" min="0" step="0.5" placeholder="كجم"><input class="inp" id="rp_'+i+'" type="number" inputmode="numeric" min="1" placeholder="تكرار"><button class="btn sm" data-act="lgAdd" data-v="'+cur+':'+i+'">+ سيت</button></div></div>';
   });
   b+='<details class="exadd"><summary>+ ضيف تمرين</summary><div class="exin"><input class="inp" id="exN" placeholder="اسم التمرين"><input class="inp" id="exS" type="number" inputmode="numeric" min="1" max="10" placeholder="سيتات" value="3"><input class="inp" id="exR" placeholder="تكرار 8-12"><button class="btn sm" data-act="ptAdd" data-v="'+cur+'">أضف</button></div></details>';
@@ -911,7 +919,7 @@ function peSave(st){
   const d=S.pe.d,c=peClient();
   const out={st:st,kcal:Math.round(+d.kcal)||0,p:Math.round(+d.p)||0,c:Math.round(+d.c)||0,f:Math.round(+d.f)||0,note:String(d.note||"").slice(0,400),meals:{},days:[],upd:Date.now(),cn:(S.profile.asCoach||{}).n||""};
   ["b","p","l","d","s"].forEach(k=>{const v=String((d.meals||{})[k]||"").trim().slice(0,400);if(v)out.meals[k]=v});
-  (d.days||[]).slice(0,7).forEach((x,i)=>{const ex=(x.ex||[]).filter(e=>String(e.n||"").trim()).slice(0,20).map(e=>({n:String(e.n).trim().slice(0,40),m:e.m||"other",s:clamp(Math.round(+e.s)||3,1,10),r:String(e.r||"8-12").slice(0,10),w:String(e.w||"").slice(0,8),nt:String(e.nt||"").slice(0,80)}));out.days.push({n:String(x.n||"يوم "+(i+1)).slice(0,30),ex})});
+  (d.days||[]).slice(0,7).forEach((x,i)=>{const ex=x.rest?[]:(x.ex||[]).filter(e=>String(e.n||"").trim()).slice(0,20).map(e=>({n:String(e.n).trim().slice(0,40),m:e.m||"other",s:clamp(Math.round(+e.s)||3,1,10),r:String(e.r||"8-12").slice(0,10),w:String(e.w||"").slice(0,8),nt:String(e.nt||"").slice(0,80)}));out.days.push({n:String(x.n||(x.rest?"راحة":"")).slice(0,30),rest:!!x.rest,ex})});
   if(st==="ready"&&!out.kcal){toast("حط السعرات الأول (أو دوس اقتراح تلقائي)");return}
   S.fb.db.doc("shares/"+S.pe.id+"/plan/main").set(out).then(()=>{toast(st==="ready"?"البرنامج اتبعت لـ "+(c.name||"المتدرب"):"اتحفظت كمسودة");if(st==="ready")S.pe=null;render()}).catch(()=>toast("مقدرتش أحفظ. اتأكد إن الـ rules اتنشرت"));
 }
@@ -926,17 +934,19 @@ function viewPlanEdit(){
   const nm=[["b","الفطار"],["p","قبل التمرين"],["l","الغدا"],["d","العشا"],["s","سناك"]];
   h+=card('<h2>الأكل المقترح</h2>'+nm.map(x=>'<label class="lb">'+x[1]+'<textarea class="inp" rows="2" data-pe="meals.'+x[0]+'" placeholder="مثلا: 3 بيضة + ركاية عيش بلدي + خيار">'+esc((d.meals||{})[x[0]]||"")+'</textarea></label>').join("")
     +'<label class="lb">ملاحظة عامة للمتدرب<textarea class="inp" rows="2" data-pe="note" placeholder="مياه 3 لتر، نوم 7 ساعات...">'+esc(d.note||"")+'</textarea></label>');
-  const mo=k=>Object.keys(MUL).map(m=>'<option value="'+m+'"'+(m===k?' selected':'')+'>'+MUL[m]+'</option>').join("");
-  let dv='<h2>أيام التمرين</h2>';
+  const mo=k=>Object.keys(MUL).filter(m=>m!=="other"||k==="other").map(m=>'<option value="'+m+'"'+(m===k?' selected':'')+'>'+MUL[m]+'</option>').join("");
+  let dv='<h2>أيام التمرين</h2><p class="hint">رقّم الأيام بالترتيب (يوم 1، يوم 2...) وحط يوم الراحة في مكانه. المتدرب بيمشي عليهم بالترتيب.</p>';
+  const lastM=(x)=>{const e=(x.ex||[]);return e.length?e[e.length-1].m:"chest"};
   (d.days||[]).forEach((x,i)=>{
-    dv+='<div class="pday"><div class="exh"><input class="inp" data-pe="days.'+i+'.n" value="'+esc(x.n||"")+'" placeholder="اسم اليوم مثلا: صدر وتراي"><button class="x" data-act="peDelDay" data-v="'+i+'" aria-label="شيل اليوم">×</button></div>';
+    dv+='<div class="pday"><div class="exh"><b class="dn">يوم '+(i+1)+'</b><input class="inp" data-pe="days.'+i+'.n" value="'+esc(x.n||"")+'" placeholder="'+(x.rest?'راحة':'عنوان اليوم (مثلا: صدر وتراي)')+'"><label class="rchk"><input type="checkbox" data-pe="days.'+i+'.rest"'+(x.rest?' checked':'')+'> راحة</label><button class="x" data-act="peDelDay" data-v="'+i+'" aria-label="شيل اليوم">×</button></div>';
+    if(x.rest){dv+='<p class="hint">يوم راحة. هيظهر للمتدرب كراحة.</p></div>';return}
     (x.ex||[]).forEach((e,j)=>{dv+='<div class="pex"><div class="exh"><select class="inp" data-pe="days.'+i+'.ex.'+j+'.m" aria-label="العضلة">'+mo(e.m)+'</select><button class="x" data-act="peDelEx" data-v="'+i+':'+j+'" aria-label="شيل التمرين">×</button></div>'
       +'<input class="inp" data-pe="days.'+i+'.ex.'+j+'.n" value="'+esc(e.n||"")+'" placeholder="اسم التمرين">'
       +'<div class="exin"><input class="inp" type="number" inputmode="numeric" data-pe="days.'+i+'.ex.'+j+'.s" value="'+esc(e.s==null?3:e.s)+'" placeholder="سيتات" aria-label="سيتات"><input class="inp" data-pe="days.'+i+'.ex.'+j+'.r" value="'+esc(e.r||"8-12")+'" placeholder="تكرار" aria-label="تكرار"><input class="inp" type="number" inputmode="decimal" data-pe="days.'+i+'.ex.'+j+'.w" value="'+esc(e.w||"")+'" placeholder="وزن كجم" aria-label="الوزن"></div>'
       +'<input class="inp" data-pe="days.'+i+'.ex.'+j+'.nt" value="'+esc(e.nt||"")+'" placeholder="ملاحظة (اختياري)"></div>'});
-    dv+='<div class="exin"><button class="btn ghost sm" data-act="peAddEx" data-v="'+i+'">+ تمرين</button><select class="inp" id="peTm_'+i+'" aria-label="عضلة القالب">'+mo("chest")+'</select><button class="btn ghost sm" data-act="peTpl" data-v="'+i+'">قالب</button></div></div>';
+    dv+='<div class="exin"><button class="btn ghost sm" data-act="peAddEx" data-v="'+i+'">+ تمرين</button><select class="inp" id="peTm_'+i+'" aria-label="عضلة القالب">'+mo(lastM(x)==="other"?"chest":lastM(x))+'</select><button class="btn ghost sm" data-act="peTpl" data-v="'+i+'">قالب</button></div></div>';
   });
-  dv+='<div class="row"><button class="btn ghost" data-act="peAddDay">+ ضيف يوم تمرين</button></div>';
+  dv+='<div class="row"><button class="btn ghost" data-act="peAddDay">+ ضيف يوم تمرين</button><button class="btn ghost" data-act="peAddRest">+ ضيف يوم راحة</button></div>';
   h+=card(dv);
   h+='<div class="row"><button class="btn ghost" data-act="peSave" data-v="work">احفظ مسودة (المتدرب هيشوف: الكوتش بيظبط)</button><button class="btn" data-act="peSave" data-v="ready">ابعت للمتدرب</button></div>';
   return h;
@@ -1375,9 +1385,10 @@ function act(name,t){
     case"peOpen":peOpen(v);break;
     case"peClose":S.pe=null;render();break;
     case"peAuto":peAuto();break;
-    case"peAddDay":S.pe.d.days.push({n:"يوم "+(S.pe.d.days.length+1),ex:[]});render();break;
+    case"peAddDay":S.pe.d.days.push({n:"",ex:[]});render();break;
+    case"peAddRest":S.pe.d.days.push({n:"راحة",rest:true,ex:[]});render();break;
     case"peDelDay":S.pe.d.days.splice(+v,1);render();break;
-    case"peAddEx":S.pe.d.days[+v].ex.push({n:"",m:"chest",s:3,r:"8-12",w:""});render();break;
+    case"peAddEx":{const ex=S.pe.d.days[+v].ex,lm=ex.length?ex[ex.length-1].m:"chest";ex.push({n:"",m:lm==="other"?"chest":lm,s:3,r:"8-12",w:""});render();break}
     case"peDelEx":{const a=v.split(":");S.pe.d.days[+a[0]].ex.splice(+a[1],1);render();break}
     case"peTpl":{const m=($("#peTm_"+v)||{}).value||"chest";(EXL[m]||[]).slice(0,3).forEach(n=>S.pe.d.days[+v].ex.push({n:n,m:m,s:3,r:"8-12",w:""}));render();break}
     case"peSave":peSave(v);break;
@@ -1386,7 +1397,7 @@ function act(name,t){
     case"ptGen":{const P=S.profile;P.prog=P.prog||{};P.prog[v]=exTemplate(v);saveProfile();render();break}
     case"ptDel":{const a=v.split(":"),P=S.profile;((P.prog||{})[a[0]]||[]).splice(+a[1],1);saveProfile();render();break}
     case"ptAdd":{const n=($("#exN").value||"").trim().slice(0,40);if(!n){toast("اكتب اسم التمرين");return}const P=S.profile;P.prog=P.prog||{};(P.prog[v]=P.prog[v]||[]).push({n,s:clamp(Math.round(Number($("#exS").value)||3),1,10),r:($("#exR").value||"8-12").trim().slice(0,10)});saveProfile();render();break}
-    case"lgAdd":{const a=v.split(":"),ex=exRef(a[0],a[1]);if(!ex)break;const kg=Number($("#kg_"+a[1]).value),rp=Number($("#rp_"+a[1]).value);if(!(rp>0)||!(kg>=0)||$("#kg_"+a[1]).value===""){toast("اكتب الوزن والتكرار");return}mut(todayStr(),d=>{d.lifts=d.lifts||{};(d.lifts[ex.n]=d.lifts[ex.n]||[]).push([kg,Math.round(rp)]);if(!d.tType||d.tType==="rest"){d.tType=a[0][0]==="c"?"coach":a[0];d.trained=true}});break}
+    case"lgAdd":{const a=v.split(":"),ex=exRef(a[0],a[1]);if(!ex)break;const kg=Number($("#kg_"+a[1]).value),rp=Number($("#rp_"+a[1]).value);if(!(rp>0)||!(kg>=0)||$("#kg_"+a[1]).value===""){toast("اكتب الوزن والتكرار");return}mut(todayStr(),d=>{d.lifts=d.lifts||{};(d.lifts[ex.n]=d.lifts[ex.n]||[]).push([kg,Math.round(rp)]);if(a[0][0]==="c")d.cd=+a[0].slice(1);if(!d.tType||d.tType==="rest"){d.tType=a[0][0]==="c"?"coach":a[0];d.trained=true}});break}
     case"lgDel":{const a=v.split(":"),ex=exRef(a[0],a[1]);if(!ex)break;mut(todayStr(),d=>{const l=(d.lifts||{})[ex.n];if(l)l.splice(+a[2],1)});break}
     case"tab":S.tab=v;if(S.mode==="coach"){S.mode="me";try{localStorage.setItem("kochi-mode","me")}catch(e){}}if(v==="train")S.date=todayStr();render(false);window.scrollTo(0,0);if(v==="prog")loadPhotos();break;
     case"dprev":S.date=addDays(S.date,-1);render();break;
@@ -1779,8 +1790,8 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.in==="au"){e.preventDefault();auGo()}});
 document.addEventListener("input",e=>{const t=e.target;if(t.dataset&&t.dataset.in)onInput(t,false)});
-document.addEventListener("input",e=>{const t=e.target;if(t&&t.dataset&&t.dataset.pe&&S.pe&&S.pe.d)peSet(t.dataset.pe,t.value)});
-document.addEventListener("change",e=>{const t=e.target;if(t&&t.dataset&&t.dataset.pe&&S.pe&&S.pe.d)peSet(t.dataset.pe,t.value)});
+document.addEventListener("input",e=>{const t=e.target;if(t&&t.dataset&&t.dataset.pe&&S.pe&&S.pe.d&&t.type!=="checkbox")peSet(t.dataset.pe,t.value)});
+document.addEventListener("change",e=>{const t=e.target;if(t&&t.dataset&&t.dataset.pe&&S.pe&&S.pe.d){if(t.type==="checkbox"){peSet(t.dataset.pe,t.checked);if(/\.rest$/.test(t.dataset.pe)){const d=S.pe.d.days[+t.dataset.pe.split(".")[1]];if(d.rest&&!d.n)d.n="راحة";render()}}else peSet(t.dataset.pe,t.value)}});
 document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.in)onInput(t,true)});
 document.addEventListener("focusout",()=>{setTimeout(()=>{if(S.pending&&!inField())render()},80)});
 document.addEventListener("toggle",e=>{const t=e.target;if(t&&t.dataset&&t.dataset.d)S.open[t.dataset.d]=t.open},true);
