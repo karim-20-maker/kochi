@@ -489,3 +489,4 @@ select.inp{min-width:0}
 details{border-top:1.5px solid var(--line)}
 .ent{border-top:1.5px solid var(--line)}
 .nav{border-top:2px solid var(--line)}
+.cst>div{overflow-wrap:anywhere;line-height:1.7}

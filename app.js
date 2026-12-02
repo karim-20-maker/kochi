@@ -14,7 +14,7 @@ const todayStr=()=>ds(new Date(Date.now()-5*36e5));
 const r0=n=>Math.round(n);
 const r1=n=>Math.round(n*10)/10;
 const clone=o=>JSON.parse(JSON.stringify(o));
-const APP_V="v87";
+const APP_V="v88";
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const uid=()=>Math.random().toString(36).slice(2,9);
 const DAYN=["الأحد","الاتنين","التلات","الأربع","الخميس","الجمعة","السبت"];
@@ -643,7 +643,7 @@ function coachProgCard(){
     b+='<div class="exr"><div class="exh"><b>'+esc(ex.n)+'</b><span class="sub num">'+(+ex.s||3)+' سيت × '+esc(ex.r||"8-12")+(ex.w?' · '+esc(ex.w)+' كجم':'')+'</span></div>'
       +(ex.m?'<p class="hint">'+esc(MUL[ex.m]||ex.m)+(ex.nt?' · '+esc(ex.nt):'')+'</p>':'')
       +(ll?'<p class="hint">آخر مرة: '+esc(fmtSets(ll.s))+'</p>':'')
-      +(done.length?'<div class="sets">'+done.map((s,j)=>'<span class="set"><span class="num" dir="ltr">'+s[0]+' كجم × '+s[1]+'</span><button class="x" data-act="lgDel" data-v="'+k+':'+i+':'+j+'" aria-label="مسح السيت">✕</button></span>').join("")+'</div>':"")
+      +(done.length?'<div class="sets">'+done.map((s,j)=>'<span class="set"><span class="num" dir="ltr">'+s[0]+' × '+s[1]+'</span><button class="x" data-act="lgDel" data-v="'+k+':'+i+':'+j+'" aria-label="مسح السيت">✕</button></span>').join("")+'</div>':"")
       +'<div class="exin"><input class="inp" id="kg_'+i+'" type="number" inputmode="decimal" min="0" step="0.5" placeholder="كجم" value="'+(ex.w&&!done.length?esc(ex.w):'')+'"><input class="inp" id="rp_'+i+'" type="number" inputmode="numeric" min="1" placeholder="تكرار"><button class="btn sm" data-act="lgAdd" data-v="'+k+':'+i+'">+ سيت</button></div></div>';
   });
   return card(b,"span");
@@ -666,7 +666,7 @@ function progCard(){
     const done=lifts[ex.n]||[],ll=lastLift(ex.n,date);
     b+='<div class="exr"><div class="exh"><b>'+esc(ex.n)+'</b><span class="sub num">'+ex.s+' × '+esc(ex.r)+'</span><button class="x" data-act="ptDel" data-v="'+cur+':'+i+'" aria-label="شيل '+esc(ex.n)+'">×</button></div>'
       +(ll?'<p class="hint">آخر مرة: '+esc(fmtSets(ll.s))+'</p>':'')
-      +(done.length?'<div class="sets">'+done.map((s,j)=>'<span class="set"><span class="num" dir="ltr">'+s[0]+' كجم × '+s[1]+'</span><button class="x" data-act="lgDel" data-v="'+cur+':'+i+':'+j+'" aria-label="مسح السيت">✕</button></span>').join("")+'</div>':"")
+      +(done.length?'<div class="sets">'+done.map((s,j)=>'<span class="set"><span class="num" dir="ltr">'+s[0]+' × '+s[1]+'</span><button class="x" data-act="lgDel" data-v="'+cur+':'+i+':'+j+'" aria-label="مسح السيت">✕</button></span>').join("")+'</div>':"")
       +'<div class="exin"><input class="inp" id="kg_'+i+'" type="number" inputmode="decimal" min="0" step="0.5" placeholder="كجم"><input class="inp" id="rp_'+i+'" type="number" inputmode="numeric" min="1" placeholder="تكرار"><button class="btn sm" data-act="lgAdd" data-v="'+cur+':'+i+'">+ سيت</button></div></div>';
   });
   b+='<details class="exadd"><summary>+ ضيف تمرين</summary><div class="exin"><input class="inp" id="exN" placeholder="اسم التمرين"><input class="inp" id="exS" type="number" inputmode="numeric" min="1" max="10" placeholder="سيتات" value="3"><input class="inp" id="exR" placeholder="تكرار 8-12"><button class="btn sm" data-act="ptAdd" data-v="'+cur+'">أضف</button></div></details>';
@@ -965,7 +965,7 @@ function viewClients(){
     const rd=+(function(){try{return localStorage.getItem('kochi-rd-'+c.id)||0}catch(e){return 0}})(),unread=!!(c.lastMsg&&c.lastMsg.at>rd&&S.thId!==c.id),t=td(c),ds=c.days||[],n=ds.length,avgK=n?r0(ds.reduce((a,x)=>a+x.k,0)/n):0,avgP=n?r0(ds.reduce((a,x)=>a+x.p,0)/n):0,open=S.ui.open&&S.ui.open[c.id];
     h+=card('<div class="row" style="justify-content:space-between;align-items:center"><h2>'+esc(c.name||"مشترك")+'</h2><span class="tag" style="background:'+(t?'var(--accent-soft)':'var(--surface2)')+'">'+(t?'سجّل النهاردة':(ds.length?'آخر تسجيل '+esc(ds.map(x=>x.d).sort().pop().slice(5)):'اتربط، لسه مبدأش يسجل'))+'</span></div>'
       +'<p class="sub">'+esc((GOALS[c.goal]||GOALS.cut).t)+' | الوزن '+esc(c.w||"-")+' كجم</p>'
-      +(t?'<div class="grid2"><div>سعرات: <b>'+t.k+'</b> / '+c.tk+'</div><div>بروتين: <b>'+t.p+'</b> / '+c.tp+'</div><div>مياه: <b>'+t.w+'</b> / '+c.wg+'</div><div>نوم: <b>'+(t.s==null?"-":t.s)+'</b> | خطوات '+t.st+'</div><div>تمرين: <b>'+(t.t?(TT[t.t]||t.t):"لسه")+'</b></div></div>':'<p class="hint">'+(n?'مسجلش حاجة النهاردة لسه.':'مفيش أي تسجيل لحد دلوقتي. هيظهر هنا أول ما يسجل أول يوم.')+'</p>')
+      +(t?'<div class="grid2 cst"><div>سعرات: <b>'+t.k+'</b> / '+c.tk+'</div><div>بروتين: <b>'+t.p+'</b> / '+c.tp+'</div><div>مياه: <b>'+t.w+'</b> / '+c.wg+'</div><div>نوم: <b>'+(t.s==null?"-":t.s)+'</b> | خطوات '+t.st+'</div><div>تمرين: <b>'+(t.t?(t.t==="coach"?"نفّذ برنامجه":(TT[t.t]||t.t)):"لسه")+'</b></div></div>':'<p class="hint">'+(n?'مسجلش حاجة النهاردة لسه.':'مفيش أي تسجيل لحد دلوقتي. هيظهر هنا أول ما يسجل أول يوم.')+'</p>')
       +'<p class="hint">متوسط آخر '+n+' أيام مسجلة: '+avgK+' سعر | '+avgP+' جم بروتين. آخر تحديث: '+esc(new Date(c.updated||0).toLocaleString(KI.locale(),{dateStyle:"short",timeStyle:"short"}))+'</p>'
       +(unread?'<p class="msg">رسالة جديدة: '+esc(c.lastMsg.text)+'</p>':'')+'<div class="row"><button class="btn sm" data-act="peOpen" data-v="'+esc(c.id)+'">جهّز البرنامج</button><button class="btn ghost sm" data-act="cOpen" data-v="'+esc(c.id)+'">'+(open?"إخفاء الأيام":"تفاصيل 7 أيام")+'</button><button class="btn sm" data-act="thOpen" data-v="'+esc(c.id)+'">'+(S.thId===c.id?"إخفاء الرسايل":"رسايل")+(unread?" (جديد)":"")+'</button></div>'+(S.thId===c.id?'<div>'+bubbles(S.thMsgs||[],"coach")+'<textarea class="inp" id="thIn" data-in="thd" placeholder="اكتب رد للعميل">'+esc(S.ui.thDraft||"")+'</textarea><div class="row"><button class="btn sm" data-act="thSend" data-v="'+esc(c.id)+'">ابعت</button></div></div>':"")
       +(open?'<div class="scroll"><table class="tbl"><thead><tr><th>اليوم</th><th>سعرات</th><th>بروتين</th><th>مياه</th><th>نوم</th><th>تمرين</th></tr></thead><tbody>'+ds.map(x=>'<tr><td>'+esc(x.d.slice(5))+'</td><td>'+x.k+'</td><td>'+x.p+'</td><td>'+x.w+'</td><td>'+(x.s==null?"-":x.s)+'</td><td>'+(x.t?esc(TT[x.t]||x.t):"-")+'</td></tr>').join("")+'</tbody></table></div>':""));

@@ -157,4 +157,5 @@ window.KOCHI_EN=[["↺ ريسيت Reset","↺ Reset"],["الأحد","Sunday"],["
 [" سيت × "," sets × "],
 ["كجم × ","kg × "],
 ["يوم ","Day "],
-["يوم","Day"]];
+["يوم","Day"],
+["نفّذ برنامجه","Followed program"]];
