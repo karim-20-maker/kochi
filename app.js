@@ -299,7 +299,7 @@ async function sendMsg(from,uid,text){
   try{await msgCol(uid).add({from:from,text:text,at:Date.now()});if(from==="client"){shareSoon()}return true}
   catch(e){toast("مقدرتش أبعت الرسالة. جرّب تاني");return false}
 }
-function askCoach(o){if(o.u&&S.user){S.ui.consent=o;try{localStorage.setItem("kochi-coach",o.code||"")}catch(e){}}else{S.profile.myCoach=o;S.profile.coachMode="both";saveProfile()}}
+function askCoach(o,typed){if(o.u&&S.user&&typed){S.profile.myCoach=o;S.profile.coachMode="both";S.profile.share=true;S.ui.consent=null;saveProfile();startMsgs();shareSoon();toast("اتربطت بالكوتش "+o.n)}else if(o.u&&S.user){S.ui.consent=o;try{localStorage.setItem("kochi-coach",o.code||"")}catch(e){}}else{S.profile.myCoach=o;S.profile.coachMode="both";saveProfile()}}
 function mut(date,fn){const d=getDay(date);fn(d);saveDay(date);render()}
 function mutQuiet(date,fn){const d=getDay(date);fn(d);saveDay(date)}
 
@@ -1417,7 +1417,7 @@ function act(name,t){
     case"auReset":auReset();break;
     case"coachMode":S.profile.coachMode=v;saveProfile();render();break;
     case"coachLink":{if(!looksCode(S.ui.cl)){toast("الكود مش صح (8 إلى 10 حروف وأرقام)");break}
-      resolveCoach(S.ui.cl).then(o=>{if(!o){toast("الكود ده مش موجود");return}S.ui.cl="";askCoach(o);render()}).catch(()=>toast("محتاج نت عشان تربط الكوتش"));break}
+      resolveCoach(S.ui.cl).then(o=>{if(!o){toast("الكود ده مش موجود");return}S.ui.cl="";askCoach(o,true);render()}).catch(()=>toast("محتاج نت عشان تربط الكوتش"));break}
     case"mode":S.mode=v;try{localStorage.setItem("kochi-mode",v)}catch(e){}if(v==="coach"){S.rmOpen=null;drawRem();if(S.flow&&S.flow.k==="wake"){S.flow=null;drawFlow()}S.cNew={}}render(false);window.scrollTo(0,0);break;
     case"msgSend":{const mc=S.profile.myCoach;sendMsg("client",S.user.uid,S.ui.msgDraft).then(ok=>{if(ok){S.ui.msgDraft="";render()}});break}
     case"thOpen":{if(S.thId===v){if(S.thUn){S.thUn();S.thUn=null}S.thId=null;render();break}
@@ -1693,7 +1693,7 @@ function obView(){
   const inp=(k,l,type,extra)=>'<div><label class="lb" for="ob_'+k+'">'+l+'</label><input class="inp" id="ob_'+k+'" data-in="ob" data-k="'+k+'" type="'+type+'" '+(extra||"")+' value="'+esc(d[k])+'"></div>';
   let b="";
   if(st===0)b='<p class="lb">هتستخدم كوتشي كـ:</p><div class="chips">'+obChip("role","user","مستخدم عادي",d.role==="user")+obChip("role","coach","كوتش (عندي مشتركين)",d.role==="coach")+'</div>'
-    +(d.role==="coach"?'<p class="sub">هنعملك كود دعوة تديه لمشتركينك، وهيبعتولك تقاريرهم وأسئلتهم على واتساب. كمّل بياناتك الشخصية كمان عشان تستخدم التطبيق لنفسك.</p>'+inp("cn","اسمك ككوتش","text")+inp("cp","رقم واتساب (مثلا 01012345678)","tel",'inputmode="tel"'):inp("cc","كود الكوتش بتاعك (لو عندك، اختياري)","text")+(looksCode(d.cc)?'<p class="sub">هنتأكد من الكود ونسألك على الموافقة بعد التسجيل.</p>':""))
+    +(d.role==="coach"?'<p class="sub">هنعملك كود دعوة تديه لمشتركينك، وهيبعتولك تقاريرهم وأسئلتهم على واتساب. كمّل بياناتك الشخصية كمان عشان تستخدم التطبيق لنفسك.</p>'+inp("cn","اسمك ككوتش","text")+inp("cp","رقم واتساب (مثلا 01012345678)","tel",'inputmode="tel"'):inp("cc","كود الكوتش بتاعك (لو عندك، اختياري)","text")+(looksCode(d.cc)?'<p class="sub">هنربطك بالكوتش وهنبعتله بياناتك (السن والطول والوزن والهدف...). هو اللي هيحدد لك السعرات والأكل والتمارين وإنت هتستناه.</p>':""))
     +'<p class="sub">كام سؤال سريع عشان نظبطلك الخطة على قدك.</p>'+inp("name","اسمك (الكوتش بيشوفه)","text",'autocomplete="given-name"')
     +'<p class="lb">إنت:</p><div class="chips">'+obChip("sex","m","راجل",d.sex==="m")+obChip("sex","f","ست",d.sex==="f")+'</div>'
     +'<div class="grid2">'+inp("birth","شهر وسنة الميلاد","month")+inp("height","الطول (سم)","number",'inputmode="numeric"')+inp("weight","الوزن (كجم)","number",'inputmode="decimal" step="0.1"')+'</div>';
@@ -1738,7 +1738,7 @@ function obDone(){
   const d=S.ob.d,P=S.profile,wt=Number(d.weight),changed=wt!==curWeight();
   Object.assign(P,{name:(d.name||"").trim().slice(0,30),sex:d.sex,height:Number(d.height),birth:d.birth,goal:d.goal,job:d.job,gymDays:d.gymDays,split:d.split,cust:(d.split==="custom"?(d.cust||[]):[]),sport:(d.sport||"").trim().slice(0,60),acts:clone(d.acts||[]).filter(a=>isAct(a.k)),likes:d.likes.slice(),avoid:(d.avoid||"").trim().slice(0,100),out:clone(d.out),sch:Object.assign({},SC(),d.sch),weight:wt,onboarded:true});
   if(d.role==="coach"){P.asCoach=Object.assign({},P.asCoach,{n:d.cn.trim().slice(0,40),p:waNum(d.cp),u:S.user?S.user.uid:""});startClients()}else if(P.asCoach&&d.role==="user")P.asCoach=null;
-  if((d.cc||"").trim()){const cc=d.cc;resolveCoach(cc).then(o=>{if(o){askCoach(o);S.pendCoach=null;try{localStorage.removeItem("kochi-coach")}catch(e){}}else toast("كود الكوتش ده مش موجود");render()}).catch(()=>{S.pendCoach=cc;try{localStorage.setItem("kochi-coach",cc)}catch(e){}toast("هنربط الكوتش لما النت يرجع")})}
+  if((d.cc||"").trim()){const cc=d.cc;resolveCoach(cc).then(o=>{if(o){askCoach(o,true);S.pendCoach=null;try{localStorage.removeItem("kochi-coach")}catch(e){}}else toast("كود الكوتش ده مش موجود");render()}).catch(()=>{S.pendCoach=cc;try{localStorage.setItem("kochi-coach",cc)}catch(e){}toast("هنربط الكوتش لما النت يرجع")})}
   saveProfile();
   if(P.asCoach){syncCoachDoc();if(!P.asCoach.code)autoCode()}
   if(changed||!Object.keys(S.body).length){const td=todayStr(),o=S.body[td]||{d:td};o.w=wt;S.body[td]=o;saveBody(td)}
