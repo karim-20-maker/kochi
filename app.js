@@ -14,7 +14,7 @@ const todayStr=()=>ds(new Date(Date.now()-5*36e5));
 const r0=n=>Math.round(n);
 const r1=n=>Math.round(n*10)/10;
 const clone=o=>JSON.parse(JSON.stringify(o));
-const APP_V="v89";
+const APP_V="v90";
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const uid=()=>Math.random().toString(36).slice(2,9);
 const DAYN=["الأحد","الاتنين","التلات","الأربع","الخميس","الجمعة","السبت"];

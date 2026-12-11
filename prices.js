@@ -1,17 +1,17 @@
-/* Kochi: Egypt food prices (EGP, mid Nov 2026, approximate retail) + static meal suggester + diet hacks. No AI, no network. */
+/* Kochi: Egypt food prices (EGP, Dec 2026; chicken/beef checked vs Carrefour Egypt online listing, rest approximate retail) + static meal suggester + diet hacks. No AI, no network. */
 (function(){
 var EN=!!(window.KI18N&&KI18N.lang&&KI18N.lang()==="en");
 function L(a){return typeof a==="string"?a:(EN?a[1]:a[0])}
-var DATE=["نوفمبر 2026","November 2026"];
+var DATE=["ديسمبر 2026","December 2026"];
 var CATS=[["لحوم","Red meat"],["فراخ وبيض","Chicken & eggs"],["سمك وجمبري","Fish & shrimp"],["ألبان وجبن","Dairy & cheese"],["نشويات وبقوليات","Carbs & legumes"],["خضار وفاكهة","Veg & fruit"],["دهون ومكسرات","Fats & nuts"]];
 var P={};
 /* I(id,cat,[ar,en],EGP per kg (edible), kcal,p,c,f per 100g raw/as bought, estimated?, unit[ar,en], unit grams) */
 function I(id,cat,n,kg,k,p,c,f,e,u,ug){P[id]={id:id,cat:cat,n:n,kg:kg,k:k,p:p,c:c,f:f,e:!!e,u:u||null,ug:ug||0}}
-I("beefm",0,["لحمة مفرومة","Ground beef"],400,190,17,0,13,1);
-I("beefc",0,["لحمة كندوز (مكعبات)","Beef cubes"],450,150,20,0,7);
+I("beefm",0,["لحمة مفرومة","Ground beef"],390,190,17,0,13,1);
+I("beefc",0,["لحمة كندوز (مكعبات)","Beef cubes"],400,150,20,0,7);
 I("liver",0,["كبدة بقري","Beef liver"],420,135,20,4,3.6);
-I("chb",1,["صدور فراخ","Chicken breast"],140,110,23,0,1.5,1);
-I("cht",1,["أوراك فراخ بدون جلد","Skinless chicken thigh"],100,120,19,0,5,1);
+I("chb",1,["صدور فراخ","Chicken breast"],250,110,23,0,1.5,1);
+I("cht",1,["أوراك فراخ بدون جلد","Skinless chicken thigh"],300,120,19,0,5,1);
 I("egg",1,["بيض","Eggs"],95,143,12.5,.7,9.5,0,["بيضة","egg"],50);
 I("bolti",2,["بلطي (صافي بعد العضم)","Tilapia (edible weight)"],160,96,20,0,1.7,1);
 I("sard",2,["سردين مجمد (صافي)","Frozen sardines (edible)"],70,135,19,0,6,1);
