@@ -493,7 +493,7 @@ details{border-top:1.5px solid var(--line)}
 
 /* v91 trip tab */
 .nb{min-width:0;font-size:11px}
-.tpw,.tps{margin:6px 0;overflow-x:auto;flex-wrap:nowrap}.tps .chip{white-space:nowrap}
+.tpw,.tps{margin:6px 0;flex-wrap:wrap}.tps .chip{white-space:nowrap}
 .big{font-size:26px;font-weight:800;margin:4px 0}
 .tev{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
 .tev:first-of-type{border-top:0}.tev.done{opacity:.55}.tev.done b{text-decoration:line-through}.tev.sug b{font-weight:600}
@@ -514,3 +514,5 @@ details{border-top:1.5px solid var(--line)}
 .trip ul{padding-inline-start:20px}.trip li{margin:4px 0}
 
 .zl{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.zl a{text-decoration:none;display:inline-flex;align-items:center}.zr2 span{display:block;margin-top:3px}.zr2 .zhow{color:var(--text)}
+.zr .pr{color:var(--accent);font-weight:700;font-size:16px}
+.zr span{display:block;margin-top:3px}
