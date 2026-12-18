@@ -14,7 +14,7 @@ const todayStr=()=>ds(new Date(Date.now()-5*36e5));
 const r0=n=>Math.round(n);
 const r1=n=>Math.round(n*10)/10;
 const clone=o=>JSON.parse(JSON.stringify(o));
-const APP_V="v90";
+const APP_V="v91";
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const uid=()=>Math.random().toString(36).slice(2,9);
 const DAYN=["الأحد","الاتنين","التلات","الأربع","الخميس","الجمعة","السبت"];
@@ -312,12 +312,69 @@ function toast(m){const h=$("#toastHost");h.innerHTML='<div class="toast" role="
 const card=(i,c,st)=>'<section class="card '+(c||"")+'"'+(st?' style="'+st+'"':"")+'>'+i+'</section>';
 const slotCard=(id,b)=>card(b,"slot","--c:"+SLE[id][1]);
 const chev=r=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+((r!==LTR)?"M9 6l6 6-6 6":"M15 6l-6 6 6 6")+'"/></svg>';
+/* ---------- TRIP (private data imported into this device only; generic guide lives in trip.js) ---------- */
+const TRIP_K="kochi-trip",TRIP_D="kochi-trip-done",TRIP_W="kochi-trip-who",TZO={eg:2,sa:3};
+let TRIP=null,TRIPD={};
+const isEn=()=>!!(window.KI18N&&KI18N.lang&&KI18N.lang()==="en");
+function tripRead(){try{TRIP=JSON.parse(localStorage.getItem(TRIP_K)||"null");TRIPD=JSON.parse(localStorage.getItem(TRIP_D)||"{}")||{}}catch(e){TRIP=null;TRIPD={}}
+  if(!TRIP||!Array.isArray(TRIP.people)||!TRIP.people.length||!Array.isArray(TRIP.events))TRIP=null}
+function tripDecode(s){s=String(s||"").trim();if(!s)return null;
+  if(s[0]==="{")return s;
+  const i=s.indexOf("trip=");if(i>=0)s=s.slice(i+5);
+  s=s.split(/[\s&]/)[0].replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";
+  try{return new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)))}catch(e){return null}}
+function tripImport(str){const txt=tripDecode(str);if(!txt)return false;
+  try{const o=JSON.parse(txt);if(!o||!Array.isArray(o.people)||!o.people.length||!Array.isArray(o.events))return false;
+    localStorage.setItem(TRIP_K,JSON.stringify(o));tripRead();return !!TRIP}catch(e){return false}}
+tripRead();
+if(location.hash.indexOf("#trip=")===0){const ok=tripImport(location.hash);try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}if(ok){S.tab="trip";S.ui.tripNew=1}}
+const tripTs=e=>{const a=e.d.split("-").map(Number),h=String(e.t||"12:00").split(":").map(Number);return Date.UTC(a[0],a[1]-1,a[2],h[0]-(TZO[e.z||"eg"]||2),h[1]||0)};
+function tripMe(){const ps=TRIP.people;let w=S.ui.tw;if(!w){try{w=localStorage.getItem(TRIP_W)}catch(e){}}let p=ps.find(x=>x.id===w)||ps[0];S.ui.tw=p.id;return p}
+function tripSet(k,v){if(v)TRIPD[k]=1;else delete TRIPD[k];try{localStorage.setItem(TRIP_D,JSON.stringify(TRIPD))}catch(e){}}
+const TRIPKIND={fly:"✈️",hotel:"🏨",train:"🚆",ihram:"🤍",umrah:"🕋",rawdah:"🕌",todo:"✅",go:"🚕",pray:"🤲",visit:"📍",food:"🍽️"};
+function tripEvents(me){return TRIP.events.map((e,i)=>Object.assign({},e,{i:i,ts:tripTs(e),key:me.id+":e"+i})).filter(e=>!e.who||e.who==="all"||e.who===me.id).sort((a,b)=>a.ts-b.ts||a.i-b.i)}
+function tripEvRow(e){const done=!!TRIPD[e.key],z=e.z==="sa"?"السعودية":"مصر";
+  return '<div class="tev'+(done?" done":"")+(e.sug?" sug":"")+'"><button class="tick" data-act="tripTick" data-v="'+esc(e.key)+'" aria-pressed="'+done+'" aria-label="تم">'+(done?"✓":"")+'</button><div class="tbody"><div class="tt"><span class="tm num" dir="ltr">'+esc(e.t)+'</span><small class="tz">توقيت '+z+(e.approx?" · تقريباً":"")+'</small></div><b>'+(TRIPKIND[e.k]||"")+" "+esc(e.ttl)+'</b>'+(e.sug?' <small class="tag">مقترح</small>':"")+(e.note?'<p class="hint">'+esc(e.note)+'</p>':"")+'</div></div>'}
+function tripPlan(me){
+  const ev=tripEvents(me),now=Date.now(),first=ev[0],last=ev[ev.length-1];
+  let c='<h2>'+esc(TRIP.title||"رحلتي")+'</h2>';
+  if(first&&now<first.ts){const m=Math.floor((first.ts-now)/60000),d=Math.floor(m/1440),h=Math.floor(m%1440/60);c+='<p class="big num">'+(d>0?d+' يوم و '+h+' ساعة':h+' ساعة و '+(m%60)+' دقيقة')+'</p><p class="sub">على أول خطوة: '+esc(first.ttl)+'</p>'}
+  else if(last&&now>last.ts+36e5)c+='<p class="big">تقبّل الله منكم ♥</p><p class="sub">الرحلة خلصت. الحمد لله على السلامة.</p>';
+  else c+='<p class="big">الرحلة شغالة</p>';
+  const nxt=ev.filter(e=>e.ts>=now-30*60000&&!TRIPD[e.key]).slice(0,2);
+  if(nxt.length)c+='<h3>الجاي</h3>'+nxt.map(tripEvRow).join("");
+  let h=card(c,"span");
+  const days={};ev.forEach(e=>{(days[e.d]=days[e.d]||[]).push(e)});
+  h+=Object.keys(days).sort().map(d=>card('<h2>'+esc(dayTitle(d))+'</h2>'+days[d].map(tripEvRow).join(""),"span")).join("");
+  return h}
+function tripBook(){
+  return (TRIP.bookings||[]).map(b=>card('<h2>'+(TRIPKIND[b.k]||"")+" "+esc(b.ttl)+'</h2>'+(b.rows||[]).map(r=>{const v=String(r[1]),tel=/^\+[\d ]{8,}$/.test(v);return '<div class="brow"><span>'+esc(r[0])+'</span>'+(tel?'<a class="num" dir="ltr" href="tel:'+esc(v.replace(/ /g,""))+'">'+esc(v)+'</a>':'<b'+(/^[\x00-\x7f ]+$/.test(v)?' class="num" dir="ltr"':'')+'>'+esc(v)+'</b>')+'</div>'}).join("")+(b.note?'<p class="hint">'+esc(b.note)+'</p>':""),"span")).join("")}
+function tripGuide(){const K=window.KTRIP;if(!K)return "";
+  return card('<h2>دليل العمرة خطوة بخطوة</h2><p class="sub">افتح كل خطوة وقت ما تحتاجها. الأدعية بالتشكيل للقراءة.</p>',"span")+K.guide.map(g=>card(det("tg_"+g.id,esc(g.t).replace(/&#39;/g,"'"),g.h),"span tgd")).join("")}
+function tripSites(){const K=window.KTRIP;if(!K)return "";
+  const list=a=>a.map(x=>'<div class="zr"><b>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span></div>').join("");
+  return card('<h2>🕋 مكة المكرمة</h2>'+list(K.ziyarat.makkah),"span")+card('<h2>🕌 المدينة المنورة</h2>'+list(K.ziyarat.madinah),"span")+
+    card('<h2>نصايح عامة</h2><ul><li>حدد سعر التاكسي قبل الركوب أو استخدم أوبر/كريم.</li><li>كل المزارات مش من العمرة، فالأولوية للعبادة والراحة.</li><li>المدينة أهدى من مكة، خصّص وقتك فيها للصلاة في المسجد النبوي.</li><li>مواعيد البقيع والروضة بتتغير، اتأكد من تطبيق نسك واللافتات.</li></ul>',"span")}
+function tripPack(me){const K=window.KTRIP;if(!K)return "";const cats={};K.pack.forEach((p,i)=>{(cats[p[0]]=cats[p[0]]||[]).push([i,p[1]])});
+  let n=0,d=0;K.pack.forEach((p,i)=>{n++;if(TRIPD[me.id+":p"+i])d++});
+  return card('<h2>الشنطة والأوراق</h2><p class="sub num">'+d+' / '+n+' جاهز</p>',"span")+Object.keys(cats).map(c=>card('<h2>'+esc(c)+'</h2>'+cats[c].map(x=>{const k=me.id+":p"+x[0],dn=!!TRIPD[k];return '<div class="tev'+(dn?" done":"")+'"><button class="tick" data-act="tripTick" data-v="'+k+'" aria-pressed="'+dn+'">'+(dn?"✓":"")+'</button><div class="tbody">'+x[1]+'</div></div>'}).join(""),"span")).join("")}
+function viewTrip(){
+  if(!TRIP)return card('<h2>رحلتي</h2><p class="sub">مفيش رحلة محمّلة على الجهاز ده.</p>',"span");
+  const me=tripMe(),sec=S.ui.ts||"plan",SEC=[["plan","الجدول"],["book","الحجوزات"],["guide","دليل العمرة"],["sites","المزارات"],["pack","الشنطة"]];
+  let h='<header class="top"><div class="min0"><h1>رحلتي</h1><p class="sub">'+esc(TRIP.sub||"")+'</p></div></header>';
+  if(S.ui.tripNew){h+=card('<p class="msg">اتحمّلت بيانات رحلتك على الجهاز ده فقط. مش بتتبعت لأي حد.</p>',"span");S.ui.tripNew=0}
+  if(TRIP.people.length>1)h+='<div class="chips tpw" role="group" aria-label="مين">'+TRIP.people.map(p=>'<button class="chip" aria-pressed="'+(p.id===me.id)+'" data-act="tripWho" data-v="'+esc(p.id)+'">'+esc(p.n)+'</button>').join("")+'</div>';
+  h+='<div class="chips tps" role="tablist">'+SEC.map(s=>'<button class="chip" role="tab" aria-selected="'+(s[0]===sec)+'" aria-pressed="'+(s[0]===sec)+'" data-act="tripSec" data-v="'+s[0]+'">'+s[1]+'</button>').join("")+'</div>';
+  const body=sec==="book"?tripBook():sec==="guide"?tripGuide():sec==="sites"?tripSites():sec==="pack"?tripPack(me):tripPlan(me);
+  return h+'<div class="trip" data-g="'+esc(me.g||"m")+'">'+body+'</div>'}
+
 const NAV=[["today","النهاردة",'<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/>'],
  ["food","الأكل",'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/>'],
  ["train","التمرين",'<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/>'],
  ["prog","التقدم",'<path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"/>'],
  ["coach","الكوتش",'<path d="M5 6h14a1 1 0 011 1v8a1 1 0 01-1 1h-7l-4 3v-3H5a1 1 0 01-1-1V7a1 1 0 011-1z"/>']];
-function navHtml(){return '<nav class="nav" aria-label="التنقل"><div class="nav-in">'+NAV.map(n=>'<button class="nb" data-act="tab" data-v="'+n[0]+'"'+(S.tab===n[0]?' aria-current="page"':"")+'><svg viewBox="0 0 24 24" aria-hidden="true">'+n[2]+'</svg>'+n[1]+(n[0]==="coach"&&S.msgNew?' <b style="color:var(--bad)">●</b>':"")+'</button>').join("")+'</div></nav>'}
+const TNAV=["trip","رحلتي",'<path d="M5 8l7-3 7 3v9l-7 3-7-3zM5 8l7 3 7-3M12 11v9"/>'];
+function navHtml(){const NV=(TRIP&&!isEn())?NAV.concat([TNAV]):NAV;return '<nav class="nav" aria-label="التنقل"><div class="nav-in" style="--n:'+NV.length+'">'+NV.map(n=>'<button class="nb" data-act="tab" data-v="'+n[0]+'"'+(S.tab===n[0]?' aria-current="page"':"")+'><svg viewBox="0 0 24 24" aria-hidden="true">'+n[2]+'</svg>'+n[1]+(n[0]==="coach"&&S.msgNew?' <b style="color:var(--bad)">●</b>':"")+'</button>').join("")+'</div></nav>'}
 function mrow(label,v,t,col){const pct=Math.min(100,t?v/t*100:0);return '<div class="mrow"><span>'+label+'</span><div class="bar" style="--c:var('+col+')"><i style="width:'+pct.toFixed(0)+'%"></i></div><span class="num">'+r0(v)+'<small>/'+t+'</small></span></div>'}
 function ring(v,t){const R=52,C=2*Math.PI*R,pct=Math.min(1,t?v/t:0),left=t-v,over=v>t*1.05;
   return '<div class="ring"><svg viewBox="0 0 130 130" aria-hidden="true"><circle cx="65" cy="65" r="'+R+'" class="rt"/><circle cx="65" cy="65" r="'+R+'" class="rp'+(over?" over":"")+'" stroke-dasharray="'+(C*pct).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 65 65)"/></svg><div class="rc"><b>'+Math.abs(r0(left))+'</b><span>'+(left>=0?"سعر باقي":"سعر زيادة")+'</span></div></div>'}
@@ -801,6 +858,7 @@ function viewSettings(){
   h+=card('<h2>حسابي</h2>'+(S.user?'<p class="sub">'+esc(S.user.email||"حساب جوجل")+'</p>':'<p class="sub">وضع تجريبي: بياناتك محفوظة على الجهاز ده بس.</p>')
     +'<div class="row"><button class="btn ghost sm" data-act="exportData">تصدير بياناتي (ملف)</button></div>'
     +(S.ui.wipe?'<p class="msg">ده هيمسح كل أكلك وصورك وبياناتك نهائيا. متأكد؟</p><div class="row"><button class="btn danger sm" data-act="wipeOk">اه امسح كل حاجة</button><button class="btn ghost sm" data-act="wipeNo">لأ</button></div>':'<button class="btn ghost sm" data-act="wipe">مسح كل بياناتي</button>'));
+  h+=card('<h2>رحلتي</h2>'+(TRIP?'<p class="sub">محمّلة: <b>'+esc(TRIP.title||"")+'</b>. البيانات على الجهاز ده بس.</p><div class="row"><button class="btn ghost" data-act="tripClear">'+(S.ui.tc?"أكّد: امسح الرحلة":"امسح بيانات الرحلة")+'</button></div>':'<p class="sub">لو معاك رابط أو كود رحلة، الصقه هنا.</p><textarea class="inp" id="tripIn" rows="3" placeholder="الصق الرابط أو الكود"></textarea><div class="row"><button class="btn" data-act="tripPaste">حمّل الرحلة</button></div>'));
   h+=card('<h2>داتا تجريبية</h2><p class="sub">بتملّا آخر 90 يوم بأكل ومياه ونوم وخطوات وتمارين ووزن، للتجربة والعرض بس. مش بتمسح حاجة سجّلتها.</p><div class="row">'+(S.ui.demo?'<button class="btn" data-act="demoLoad">أكّد: املا الداتا</button><button class="btn ghost" data-act="demoCancel">إلغاء</button>':'<button class="btn ghost" data-act="demoAsk">املا داتا تجريبية</button>')+'</div>');
   h+=card('<h2>تحديث التطبيق</h2><p class="sub">النسخة: <b class="num">'+APP_V+'</b>.</p><p class="hint num" dir="ltr">auth:'+S.auth+' · coach:'+(S.profile.myCoach?(S.profile.myCoach.code||'-'):'none')+' · uid:'+(S.profile.myCoach&&S.profile.myCoach.u?'yes':'no')+' · share:'+(S.profile.share?'yes':'no')+' · plan:'+(S.plan?S.plan.st:'none')+'</p><p class="sub"> لو حاسس إن التطبيق مش بيتحدّث، دوس هنا.</p><div class="row"><button class="btn ghost" data-act="forceUpdate">حدّث التطبيق دلوقتي</button></div>');
   h+='<p class="hint">كل الأرقام والنصايح في التطبيق عامة وتقريبية، ومش بديل لدكتور أو أخصائي تغذية.</p>';
@@ -1392,6 +1450,11 @@ function remDone(s){if(S.rmOpen){S.rmOpen.due=S.rmOpen.due.filter(x=>x!==s);if(!
 function act(name,t){
   const v=t.dataset.v;
   switch(name){
+    case"tripWho":S.ui.tw=v;try{localStorage.setItem(TRIP_W,v)}catch(e){}render(false);break;
+    case"tripSec":S.ui.ts=v;render(false);window.scrollTo(0,0);break;
+    case"tripTick":tripSet(v,!TRIPD[v]);render(false);break;
+    case"tripPaste":{const el=$("#tripIn");if(el&&tripImport(el.value)){S.tab="trip";S.ui.tripNew=1;render();window.scrollTo(0,0)}else toast("الكود مش صحيح. انسخ الرابط كامل.");break}
+    case"tripClear":if(!S.ui.tc){S.ui.tc=1;render(false)}else{S.ui.tc=0;try{localStorage.removeItem(TRIP_K);localStorage.removeItem(TRIP_D)}catch(e){}TRIP=null;TRIPD={};S.tab="set";render();toast("اتمسحت بيانات الرحلة")}break;
     case"demoAsk":S.ui.demo=1;render();break;
     case"demoCancel":S.ui.demo=0;render();break;
     case"demoLoad":S.ui.demo=0;loadDemo();render();toast("اتملت الداتا التجريبية");break;
@@ -1785,7 +1848,7 @@ function render(keep){
   else if(S.loading){body='<div class="card"><p class="sub">بجهّز بياناتك...</p></div>';nav=false}
   else if(!S.profile.onboarded||S.ob){body=obView();nav=false}
   else if(S.auth==="in"&&S.profile.asCoach&&S.mode==="coach"){body=modeBar()+viewClients();nav=false;wide=true}
-  else{applyPendingCoach();const v={today:viewToday,food:viewFood,train:viewTrain,prog:viewProgress,coach:viewCoach,set:viewSettings}[S.tab]||viewToday;body=modeBar()+consentBanner()+v();wide=true;
+  else{applyPendingCoach();const v={today:viewToday,food:viewFood,train:viewTrain,prog:viewProgress,coach:viewCoach,set:viewSettings,trip:viewTrip}[S.tab]||viewToday;body=modeBar()+consentBanner()+v();wide=true;
     if(S.auth==="local"&&S.tab==="today")body='<div class="card"><p class="sub">وضع تجريبي: بياناتك محفوظة على الجهاز ده بس. لتسجيل الدخول والتزامن، ضيف إعدادات Firebase.</p></div>'+body}
   if(body.indexOf('data-act="theme"')<0)body=utilBar()+body;
   $("#app").innerHTML='<main class="app'+(wide?' wide':'')+'">'+body+'</main>'+(nav?navHtml():"");
