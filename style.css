@@ -516,3 +516,4 @@ details{border-top:1.5px solid var(--line)}
 .zl{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.zl a{text-decoration:none;display:inline-flex;align-items:center}.zr2 span{display:block;margin-top:3px}.zr2 .zhow{color:var(--text)}
 .zr .pr{color:var(--accent);font-weight:700;font-size:16px}
 .zr span{display:block;margin-top:3px}
+.dgm{margin:10px 0;padding:8px;border:1.5px solid var(--line,#ccd);border-radius:14px;background:var(--card,#fff)}.dgm svg{width:100%;height:auto;display:block;color:var(--text)}.dgm figcaption{font-size:12px;opacity:.8;margin-top:6px;line-height:1.7}
