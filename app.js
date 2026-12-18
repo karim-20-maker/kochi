@@ -14,7 +14,7 @@ const todayStr=()=>ds(new Date(Date.now()-5*36e5));
 const r0=n=>Math.round(n);
 const r1=n=>Math.round(n*10)/10;
 const clone=o=>JSON.parse(JSON.stringify(o));
-const APP_V="v93";
+const APP_V="v94";
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const uid=()=>Math.random().toString(36).slice(2,9);
 const DAYN=["الأحد","الاتنين","التلات","الأربع","الخميس","الجمعة","السبت"];
@@ -360,6 +360,7 @@ function tripPack(me){const K=window.KTRIP;if(!K)return "";const cats={};K.pack.
   let n=0,d=0;K.pack.forEach((p,i)=>{n++;if(TRIPD[me.id+":p"+i])d++});
   return card('<h2>الشنطة والأوراق</h2><p class="sub num">'+d+' / '+n+' جاهز</p>',"span")+Object.keys(cats).map(c=>card('<h2>'+esc(c)+'</h2>'+cats[c].map(x=>{const k=me.id+":p"+x[0],dn=!!TRIPD[k];return '<div class="tev'+(dn?" done":"")+'"><button class="tick" data-act="tripTick" data-v="'+k+'" aria-pressed="'+dn+'">'+(dn?"✓":"")+'</button><div class="tbody">'+x[1]+'</div></div>'}).join(""),"span")).join("")}
 function viewTrip(){
+  if(!TRIP&&window.KTRIPENC)return '<header class="top"><div class="min0"><h1>رحلتي</h1></div></header>'+card('<h2>🔒 التاب مقفول</h2><p class="sub">اكتب الرقم السري عشان تفتح رحلتك.</p><input id="tripPin" type="password" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="••••••" aria-label="الرقم السري"><div class="row"><button class="btn" data-act="tripUnlock">افتح</button></div>'+(S.ui.tripBad?'<p class="msg" role="alert">الرقم غلط.</p>':''),"span");
   if(!TRIP)return card('<h2>رحلتي</h2><p class="sub">مفيش رحلة محمّلة على الجهاز ده.</p>',"span");
   if(TRIP.pin&&!S.ui.tripOK)return '<header class="top"><div class="min0"><h1>رحلتي</h1></div></header>'+card('<h2>🔒 التاب مقفول</h2><p class="sub">اكتب الرقم السري عشان تفتح رحلتك.</p><input id="tripPin" type="password" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="••••••" aria-label="الرقم السري"><div class="row"><button class="btn" data-act="tripUnlock">افتح</button></div>'+(S.ui.tripBad?'<p class="msg" role="alert">الرقم غلط.</p>':''),"span");
   const me=tripMe(),sec=S.ui.ts||"plan",SEC=[["plan","الجدول"],["book","الحجوزات"],["guide","دليل العمرة"],["sites","المزارات"],["pack","الشنطة"]];
@@ -376,7 +377,7 @@ const NAV=[["today","النهاردة",'<rect x="4" y="5" width="16" height="15"
  ["prog","التقدم",'<path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"/>'],
  ["coach","الكوتش",'<path d="M5 6h14a1 1 0 011 1v8a1 1 0 01-1 1h-7l-4 3v-3H5a1 1 0 01-1-1V7a1 1 0 011-1z"/>']];
 const TNAV=["trip","رحلتي",'<path d="M5 8l7-3 7 3v9l-7 3-7-3zM5 8l7 3 7-3M12 11v9"/>'];
-function navHtml(){const NV=(TRIP&&!isEn())?NAV.concat([TNAV]):NAV;return '<nav class="nav" aria-label="التنقل"><div class="nav-in" style="--n:'+NV.length+'">'+NV.map(n=>'<button class="nb" data-act="tab" data-v="'+n[0]+'"'+(S.tab===n[0]?' aria-current="page"':"")+'><svg viewBox="0 0 24 24" aria-hidden="true">'+n[2]+'</svg>'+n[1]+(n[0]==="coach"&&S.msgNew?' <b style="color:var(--bad)">●</b>':"")+'</button>').join("")+'</div></nav>'}
+function navHtml(){const NV=((TRIP||window.KTRIPENC)&&!isEn())?NAV.concat([TNAV]):NAV;return '<nav class="nav" aria-label="التنقل"><div class="nav-in" style="--n:'+NV.length+'">'+NV.map(n=>'<button class="nb" data-act="tab" data-v="'+n[0]+'"'+(S.tab===n[0]?' aria-current="page"':"")+'><svg viewBox="0 0 24 24" aria-hidden="true">'+n[2]+'</svg>'+n[1]+(n[0]==="coach"&&S.msgNew?' <b style="color:var(--bad)">●</b>':"")+'</button>').join("")+'</div></nav>'}
 function mrow(label,v,t,col){const pct=Math.min(100,t?v/t*100:0);return '<div class="mrow"><span>'+label+'</span><div class="bar" style="--c:var('+col+')"><i style="width:'+pct.toFixed(0)+'%"></i></div><span class="num">'+r0(v)+'<small>/'+t+'</small></span></div>'}
 function ring(v,t){const R=52,C=2*Math.PI*R,pct=Math.min(1,t?v/t:0),left=t-v,over=v>t*1.05;
   return '<div class="ring"><svg viewBox="0 0 130 130" aria-hidden="true"><circle cx="65" cy="65" r="'+R+'" class="rt"/><circle cx="65" cy="65" r="'+R+'" class="rp'+(over?" over":"")+'" stroke-dasharray="'+(C*pct).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 65 65)"/></svg><div class="rc"><b>'+Math.abs(r0(left))+'</b><span>'+(left>=0?"سعر باقي":"سعر زيادة")+'</span></div></div>'}
@@ -1453,6 +1454,9 @@ function act(name,t){
   const v=t.dataset.v;
   switch(name){
     case"tripUnlock":{const el=document.getElementById("tripPin"),v0=el?el.value.trim():"";
+      if(!TRIP&&window.KTRIPENC){(async()=>{try{const E=window.KTRIPENC,u=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),km=await crypto.subtle.importKey("raw",new TextEncoder().encode(v0),"PBKDF2",false,["deriveKey"]),
+          key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:u(E.s),iterations:E.n,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["decrypt"]),
+          pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:u(E.i)},key,u(E.c));TRIP=JSON.parse(new TextDecoder().decode(pt));S.ui.tripOK=1;S.ui.tripBad=0}catch(e){S.ui.tripBad=1}render(false)})();break}
       (async()=>{try{const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("kochi-trip|"+v0));
         const hx=Array.from(new Uint8Array(d)).map(x=>x.toString(16).padStart(2,"0")).join("");
         if(hx===TRIP.pin){S.ui.tripOK=1;S.ui.tripBad=0}else S.ui.tripBad=1}catch(e){S.ui.tripBad=1}render(false)})();break}
