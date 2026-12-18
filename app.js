@@ -14,7 +14,7 @@ const todayStr=()=>ds(new Date(Date.now()-5*36e5));
 const r0=n=>Math.round(n);
 const r1=n=>Math.round(n*10)/10;
 const clone=o=>JSON.parse(JSON.stringify(o));
-const APP_V="v91";
+const APP_V="v92";
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const uid=()=>Math.random().toString(36).slice(2,9);
 const DAYN=["الأحد","الاتنين","التلات","الأربع","الخميس","الجمعة","السبت"];
@@ -360,6 +360,7 @@ function tripPack(me){const K=window.KTRIP;if(!K)return "";const cats={};K.pack.
   return card('<h2>الشنطة والأوراق</h2><p class="sub num">'+d+' / '+n+' جاهز</p>',"span")+Object.keys(cats).map(c=>card('<h2>'+esc(c)+'</h2>'+cats[c].map(x=>{const k=me.id+":p"+x[0],dn=!!TRIPD[k];return '<div class="tev'+(dn?" done":"")+'"><button class="tick" data-act="tripTick" data-v="'+k+'" aria-pressed="'+dn+'">'+(dn?"✓":"")+'</button><div class="tbody">'+x[1]+'</div></div>'}).join(""),"span")).join("")}
 function viewTrip(){
   if(!TRIP)return card('<h2>رحلتي</h2><p class="sub">مفيش رحلة محمّلة على الجهاز ده.</p>',"span");
+  if(TRIP.pin&&!S.ui.tripOK)return '<header class="top"><div class="min0"><h1>رحلتي</h1></div></header>'+card('<h2>🔒 التاب مقفول</h2><p class="sub">اكتب الرقم السري عشان تفتح رحلتك.</p><input id="tripPin" type="password" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="••••••" aria-label="الرقم السري"><div class="row"><button class="btn" data-act="tripUnlock">افتح</button></div>'+(S.ui.tripBad?'<p class="msg" role="alert">الرقم غلط.</p>':''),"span");
   const me=tripMe(),sec=S.ui.ts||"plan",SEC=[["plan","الجدول"],["book","الحجوزات"],["guide","دليل العمرة"],["sites","المزارات"],["pack","الشنطة"]];
   let h='<header class="top"><div class="min0"><h1>رحلتي</h1><p class="sub">'+esc(TRIP.sub||"")+'</p></div></header>';
   if(S.ui.tripNew){h+=card('<p class="msg">اتحمّلت بيانات رحلتك على الجهاز ده فقط. مش بتتبعت لأي حد.</p>',"span");S.ui.tripNew=0}
@@ -1450,6 +1451,10 @@ function remDone(s){if(S.rmOpen){S.rmOpen.due=S.rmOpen.due.filter(x=>x!==s);if(!
 function act(name,t){
   const v=t.dataset.v;
   switch(name){
+    case"tripUnlock":{const el=document.getElementById("tripPin"),v0=el?el.value.trim():"";
+      (async()=>{try{const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("kochi-trip|"+v0));
+        const hx=Array.from(new Uint8Array(d)).map(x=>x.toString(16).padStart(2,"0")).join("");
+        if(hx===TRIP.pin){S.ui.tripOK=1;S.ui.tripBad=0}else S.ui.tripBad=1}catch(e){S.ui.tripBad=1}render(false)})();break}
     case"tripWho":S.ui.tw=v;try{localStorage.setItem(TRIP_W,v)}catch(e){}render(false);break;
     case"tripSec":S.ui.ts=v;render(false);window.scrollTo(0,0);break;
     case"tripTick":tripSet(v,!TRIPD[v]);render(false);break;
