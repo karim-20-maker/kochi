@@ -512,3 +512,5 @@ details{border-top:1.5px solid var(--line)}
 .only-m,.only-f{margin:6px 0}
 .trip[data-g="m"] .only-f,.trip[data-g="f"] .only-m{display:none}
 .trip ul{padding-inline-start:20px}.trip li{margin:4px 0}
+
+.zl{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.zl a{text-decoration:none;display:inline-flex;align-items:center}.zr2 span{display:block;margin-top:3px}.zr2 .zhow{color:var(--text)}

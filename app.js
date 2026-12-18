@@ -14,7 +14,7 @@ const todayStr=()=>ds(new Date(Date.now()-5*36e5));
 const r0=n=>Math.round(n);
 const r1=n=>Math.round(n*10)/10;
 const clone=o=>JSON.parse(JSON.stringify(o));
-const APP_V="v92";
+const APP_V="v93";
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const uid=()=>Math.random().toString(36).slice(2,9);
 const DAYN=["الأحد","الاتنين","التلات","الأربع","الخميس","الجمعة","السبت"];
@@ -348,11 +348,12 @@ function tripPlan(me){
   h+=Object.keys(days).sort().map(d=>card('<h2>'+esc(dayTitle(d))+'</h2>'+days[d].map(tripEvRow).join(""),"span")).join("");
   return h}
 function tripBook(){
-  return (TRIP.bookings||[]).map(b=>card('<h2>'+(TRIPKIND[b.k]||"")+" "+esc(b.ttl)+'</h2>'+(b.rows||[]).map(r=>{const v=String(r[1]),tel=/^\+[\d ]{8,}$/.test(v);return '<div class="brow"><span>'+esc(r[0])+'</span>'+(tel?'<a class="num" dir="ltr" href="tel:'+esc(v.replace(/ /g,""))+'">'+esc(v)+'</a>':'<b'+(/^[\x00-\x7f ]+$/.test(v)?' class="num" dir="ltr"':'')+'>'+esc(v)+'</b>')+'</div>'}).join("")+(b.note?'<p class="hint">'+esc(b.note)+'</p>':""),"span")).join("")}
+  return (TRIP.bookings||[]).map(b=>card('<h2>'+(TRIPKIND[b.k]||"")+" "+esc(b.ttl)+'</h2>'+(b.rows||[]).map(r=>{const v=String(r[1]),tel=/^\+[\d ]{8,}$/.test(v);return '<div class="brow"><span>'+esc(r[0])+'</span>'+(tel?'<a class="num" dir="ltr" href="tel:'+esc(v.replace(/ /g,""))+'">'+esc(v)+'</a>':'<b'+(/^[\x00-\x7f ]+$/.test(v)?' class="num" dir="ltr"':'')+'>'+esc(v)+'</b>')+'</div>'}).join("")+(b.map?'<div class="zl"><a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(b.map)+'">📍 الموقع على الخريطة</a><a class="btn sm ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(b.map)+'">🧭 اتجاهات</a></div>':"")+(b.note?'<p class="hint">'+esc(b.note)+'</p>':""),"span")).join("")}
 function tripGuide(){const K=window.KTRIP;if(!K)return "";
   return card('<h2>دليل العمرة خطوة بخطوة</h2><p class="sub">افتح كل خطوة وقت ما تحتاجها. الأدعية بالتشكيل للقراءة.</p>',"span")+K.guide.map(g=>card(det("tg_"+g.id,esc(g.t).replace(/&#39;/g,"'"),g.h),"span tgd")).join("")}
 function tripSites(){const K=window.KTRIP;if(!K)return "";
-  const list=a=>a.map(x=>'<div class="zr"><b>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span></div>').join("");
+  const gm=q=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q),gi=q=>"https://www.google.com/search?tbm=isch&q="+encodeURIComponent(q);
+  const list=a=>a.map(x=>'<div class="zr zr2"><b>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span><span class="zhow">🚕 '+esc(x[3]||"")+'</span><div class="zl"><a class="btn sm" target="_blank" rel="noopener" href="'+gm(x[2])+'">📍 الخريطة</a><a class="btn sm ghost" target="_blank" rel="noopener" href="'+gi(x[2])+'">🖼️ صور</a></div></div>').join("");
   return card('<h2>🕋 مكة المكرمة</h2>'+list(K.ziyarat.makkah),"span")+card('<h2>🕌 المدينة المنورة</h2>'+list(K.ziyarat.madinah),"span")+
     card('<h2>نصايح عامة</h2><ul><li>حدد سعر التاكسي قبل الركوب أو استخدم أوبر/كريم.</li><li>كل المزارات مش من العمرة، فالأولوية للعبادة والراحة.</li><li>المدينة أهدى من مكة، خصّص وقتك فيها للصلاة في المسجد النبوي.</li><li>مواعيد البقيع والروضة بتتغير، اتأكد من تطبيق نسك واللافتات.</li></ul>',"span")}
 function tripPack(me){const K=window.KTRIP;if(!K)return "";const cats={};K.pack.forEach((p,i)=>{(cats[p[0]]=cats[p[0]]||[]).push([i,p[1]])});
