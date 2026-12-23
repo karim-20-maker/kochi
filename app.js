@@ -14,7 +14,7 @@ const todayStr=()=>ds(new Date(Date.now()-5*36e5));
 const r0=n=>Math.round(n);
 const r1=n=>Math.round(n*10)/10;
 const clone=o=>JSON.parse(JSON.stringify(o));
-const APP_V="v98";
+const APP_V="v99";
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const uid=()=>Math.random().toString(36).slice(2,9);
 const DAYN=["الأحد","الاتنين","التلات","الأربع","الخميس","الجمعة","السبت"];
@@ -356,9 +356,15 @@ function tripSites(){const K=window.KTRIP;if(!K)return "";
   const list=a=>a.map(x=>'<div class="zr zr2"><b>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span><span class="zhow">🚕 '+esc(x[3]||"")+'</span><div class="zl"><a class="btn sm" target="_blank" rel="noopener" href="'+gm(x[2])+'">📍 الخريطة</a><a class="btn sm ghost" target="_blank" rel="noopener" href="'+gi(x[2])+'">🖼️ صور</a></div></div>').join("");
   return card('<h2>🕋 مكة المكرمة</h2>'+list(K.ziyarat.makkah),"span")+card('<h2>🕌 المدينة المنورة</h2>'+list(K.ziyarat.madinah),"span")+
     card('<h2>نصايح عامة</h2><ul><li>حدد سعر التاكسي قبل الركوب أو استخدم أوبر/كريم.</li><li>كل المزارات مش من العمرة، فالأولوية للعبادة والراحة.</li><li>المدينة أهدى من مكة، خصّص وقتك فيها للصلاة في المسجد النبوي.</li><li>مواعيد البقيع والروضة بتتغير، اتأكد من تطبيق نسك واللافتات.</li></ul>',"span")}
+function tripPk(){if(!TRIP||!TRIP.pk)return "";const ppl=TRIP.people||[],me=tripMe(),ord=ppl.slice().sort((a,b)=>(a.id===me.id?-1:0)-(b.id===me.id?-1:0));
+  let h="";ord.forEach(pp=>{const L=TRIP.pk[pp.id]||[];if(!L.length)return;let d=0;L.forEach((x,i)=>{if(TRIPD["pk:"+pp.id+":"+i])d++});
+    h+=card('<h2>قائمة '+esc(pp.n)+'</h2><p class="sub num">'+d+' / '+L.length+' جاهز</p>',"span");
+    const cats={};L.forEach((x,i)=>{(cats[x[0]]=cats[x[0]]||[]).push([i,x[1]])});
+    h+=Object.keys(cats).map(c=>card('<h2>'+esc(c)+'</h2>'+cats[c].map(x=>{const k="pk:"+pp.id+":"+x[0],dn=!!TRIPD[k];return '<div class="tev'+(dn?" done":"")+'"><button class="tick" data-act="tripTick" data-v="'+k+'" aria-pressed="'+dn+'">'+(dn?"✓":"")+'</button><div class="tbody">'+esc(x[1])+'</div></div>'}).join(""),"span")).join("")});
+  return h}
 function tripPack(me){const K=window.KTRIP;if(!K)return "";const cats={};K.pack.forEach((p,i)=>{(cats[p[0]]=cats[p[0]]||[]).push([i,p[1]])});
   let n=0,d=0;K.pack.forEach((p,i)=>{n++;if(TRIPD[me.id+":p"+i])d++});
-  return card('<h2>الشنطة والأوراق</h2><p class="sub num">'+d+' / '+n+' جاهز</p>',"span")+Object.keys(cats).map(c=>card('<h2>'+esc(c)+'</h2>'+cats[c].map(x=>{const k=me.id+":p"+x[0],dn=!!TRIPD[k];return '<div class="tev'+(dn?" done":"")+'"><button class="tick" data-act="tripTick" data-v="'+k+'" aria-pressed="'+dn+'">'+(dn?"✓":"")+'</button><div class="tbody">'+x[1]+'</div></div>'}).join(""),"span")).join("")}
+  return card('<h2>قائمة عامة (أوراق وصحة وإلكترونيات)</h2><p class="sub num">'+d+' / '+n+' جاهز</p>',"span")+Object.keys(cats).map(c=>card('<h2>'+esc(c)+'</h2>'+cats[c].map(x=>{const k=me.id+":p"+x[0],dn=!!TRIPD[k];return '<div class="tev'+(dn?" done":"")+'"><button class="tick" data-act="tripTick" data-v="'+k+'" aria-pressed="'+dn+'">'+(dn?"✓":"")+'</button><div class="tbody">'+x[1]+'</div></div>'}).join(""),"span")).join("")}
 function tripPrices(){const K=window.KTRIP;if(!K||!K.prices)return "";const cats={};K.prices.forEach(p=>{(cats[p[0]]=cats[p[0]]||[]).push(p)});
   return card('<h2>الأسعار التقريبية (ريال سعودي)</h2><p class="sub">أرقام تقريبية من أسعار منشورة لعام 2026 وبتتغير حسب الموسم والزحمة. اتفقوا على السعر قبل الركوب. الخميس 24/12 وبداية السنة موسم زحمة.</p>',"span")+Object.keys(cats).map(c=>card('<h2>'+esc(c)+'</h2>'+cats[c].map(x=>'<div class="zr"><b>'+esc(x[1])+'</b><span class="pr">'+esc(x[2])+'</span>'+(x[3]?'<span>'+esc(x[3])+'</span>':'')+'</div>').join(""),"span")).join("")}
 function viewTrip(){
@@ -370,7 +376,7 @@ function viewTrip(){
   if(S.ui.tripNew){h+=card('<p class="msg">اتحمّلت بيانات رحلتك على الجهاز ده فقط. مش بتتبعت لأي حد.</p>',"span");S.ui.tripNew=0}
   if(TRIP.people.length>1)h+='<div class="chips tpw" role="group" aria-label="مين">'+TRIP.people.map(p=>'<button class="chip" aria-pressed="'+(p.id===me.id)+'" data-act="tripWho" data-v="'+esc(p.id)+'">'+esc(p.n)+'</button>').join("")+'</div>';
   h+='<div class="chips tps" role="tablist">'+SEC.map(s=>'<button class="chip" role="tab" aria-selected="'+(s[0]===sec)+'" aria-pressed="'+(s[0]===sec)+'" data-act="tripSec" data-v="'+s[0]+'">'+s[1]+'</button>').join("")+'</div>';
-  const body=sec==="book"?tripBook():sec==="guide"?tripGuide():sec==="sites"?tripSites():sec==="pack"?tripPack(me):sec==="price"?tripPrices():tripPlan(me);
+  const body=sec==="book"?tripBook():sec==="guide"?tripGuide():sec==="sites"?tripSites():sec==="pack"?tripPk()+tripPack(me):sec==="price"?tripPrices():tripPlan(me);
   return h+'<div class="trip" data-g="'+esc(me.g||"m")+'">'+body+'</div>'}
 
 const NAV=[["today","النهاردة",'<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/>'],
